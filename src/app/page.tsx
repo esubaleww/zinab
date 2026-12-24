@@ -7,6 +7,8 @@ import LocationPicker from "@/components/LocationPicker";
 import VoiceAssistant from "@/components/VoiceAssistant";
 import FieldForecast from "@/components/FieldForecast";
 import CropGuide from "@/components/CropGuide";
+import PlantingPlanner from "@/components/PlantingPlanner";
+import { emptyWindow } from "@/lib/agronomy/window";
 import type { Stage } from "@/lib/agronomy/stages";
 import { useConditions } from "@/lib/hooks/useConditions";
 import { forecastDate, languageNames, languages, translator, type Language, type Crop } from "@/lib/language";
@@ -18,18 +20,30 @@ export default function Home() {
   const [place, setPlace] = useState<Place>(DEFAULT_PRESET);
   const [crop, setCrop] = useState<Crop>("Teff");
   const [stage, setStage] = useState<Stage | null>(null);
+  const [dates, setDates] = useState(emptyWindow);
+  const [count, setCount] = useState(5);
+  function changeStage(next: Stage | null) {
+    if (next && next !== "planning") setDates(emptyWindow);
+    setStage(next);
+  }
   function changePlace(next: Place) {
-    if (!samePoint(place, next)) setStage(null);
+    if (!samePoint(place, next)) {
+      setStage(null);
+      setDates(emptyWindow);
+    }
     setPlace(next);
   }
   function changeCrop(next: Crop) {
-    if (next !== crop) setStage(null);
+    if (next !== crop) {
+      setStage(null);
+      setDates(emptyWindow);
+    }
     setCrop(next);
   }
   const t = translator(language);
   const { snapshot, loading, error, refresh } = useConditions(place.lat, place.lon);
   const facts = snapshot?.facts;
-  const active = `${place.lat}/${place.lon}/${snapshot?.fetchedAt}/${crop}/${language}/${stage}`;
+  const active = `${place.lat}/${place.lon}/${snapshot?.fetchedAt}/${crop}/${language}/${stage}/${dates.start}/${dates.end}`;
   const date = snapshot && new Date(snapshot.fetchedAt);
   const dateOptions = { timeZone: "Africa/Addis_Ababa", calendar: "gregory" };
 
@@ -95,13 +109,17 @@ export default function Home() {
                 </div>
               </>}
             </section>
-            <VoiceAssistant key={active} language={language} crop={crop} onCrop={changeCrop} facts={facts} stage={stage}/>
+            <VoiceAssistant key={active} language={language} crop={crop} onCrop={changeCrop} facts={facts} stage={stage} dates={dates}/>
           </div>
         </div>
       </div>
       <div className="frame">
-        <CropGuide language={language} crop={crop} onCrop={changeCrop} stage={stage} onStage={setStage}/>
-        <FieldForecast language={language} facts={facts} crop={crop} loading={loading} stage={stage}/>
+        <CropGuide language={language} crop={crop} onCrop={changeCrop} stage={stage} onStage={changeStage}/>
+        <PlantingPlanner key={`${place.lat}/${place.lon}/${crop}`} language={language}
+          placeName={place.name} crop={crop} stage={stage} dates={dates} onDates={setDates}
+          onPlan={() => changeStage("planning")} onShowDays={() => setCount(16)} facts={facts}/>
+        <FieldForecast language={language} facts={facts} crop={crop} loading={loading}
+          stage={stage} dates={dates} count={count} onCount={setCount}/>
         <footer>
           <div className="source">{t("Data from","የመረጃ ምንጭ","Madda ragaa")} <a href="https://open-meteo.com/">Open-Meteo</a> · <a href="https://www.isric.org/explore/soilgrids">ISRIC SoilGrids</a> · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a></div>
           <details><summary>{t("Privacy & data","ግላዊነትና መረጃ","Iccitii fi ragaa")}</summary>

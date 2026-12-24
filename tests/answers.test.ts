@@ -90,6 +90,46 @@ test("growth questions use field observations and never project a future stage",
   }
 });
 
+test("sowing answers report only the overlap for the requested day or period", () => {
+  const range = { start: dates[1], end: dates[8] };
+  const plan = (q: string, data = facts) => answerFor(interpret(q, dates), data, "Teff", "en", null, range);
+  assert.match(plan("My planting window?"), /2026-12-25 – 2027-01-01.*18 mm/);
+  assert.match(plan("Sow this week?"), /2026-12-25 – 2026-12-30.*16 mm/);
+  assert.match(plan("Can I plant today?"), /Outside your dates/);
+  assert.doesNotMatch(plan("Can I plant today?"), /\d+ mm/);
+  assert.match(plan("Sow tomorrow?"), /Tomorrow.*Within your dates.*12 mm/);
+  assert.match(plan("Plant on 2026-12-26?"), /Within your dates.*0 mm/);
+  assert.match(plan("Sow next month?"), /time period/);
+  assert.match(plan("Should I plant maize?"), /selected crop is Teff/);
+  assert.match(plan("Should I plant?", forecast(null)), /unavailable/);
+  assert.doesNotMatch(plan("Should I plant?", forecast(null)), /\d+ mm/);
+  assert.match(plan("Should I irrigate tomorrow?"), /12 mm/);
+  assert.doesNotMatch(plan("Should I irrigate tomorrow?"), /your dates|sowing dates|window/);
+});
+
+test("sowing prompts, dates and stage conflicts are localized without automatic recommendations", () => {
+  const range = { start: dates[0], end: dates[1] };
+  for (const [language, question, entered, sown] of [
+    ["en", "When should I sow?", "13 mm", "after sowing"],
+    ["om", "Yeroo facaasaa?", "13 mm", "erga facaafamee booda"],
+    ["am", "የመዝሪያ ጊዜ?", "13 ሚ.ሜ", "ከዘር በኋላ"],
+  ] as const) {
+    const intent = interpret(question, dates);
+    assert.equal(intent.topic, "planting");
+    const before = answerFor(intent, facts, "Teff", language, "planning", range);
+    assert.ok(before.includes(entered));
+    assert.ok(before.includes(dates[0]));
+    assert.doesNotMatch(before, /plant now|ready to sow|safe to plant/i);
+    assert.ok(before.length < 1000);
+    const after = answerFor(intent, facts, "Teff", language, "emergence", range);
+    assert.ok(after.includes(sown));
+    assert.ok(!after.includes(dates[0]));
+  }
+  assert.match(ask("Should I plant?"), /Enter both dates/);
+  assert.match(answerFor(interpret("Sow?", dates), facts, "Teff", "en", null,
+    {start: dates[1], end: dates[0]}), /on or after/);
+});
+
 test("text API accepts only questions, never client-provided facts", async () => {
   const post = (body: object) => POST(new Request("http://localhost/api/text-ask", {method:"POST",body:JSON.stringify(body)}));
   assert.equal((await post({text:"Rain?",facts})).status,400);

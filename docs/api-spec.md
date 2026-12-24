@@ -28,7 +28,7 @@ A request for the public Bahir Dar preset uses these coordinates.
 ## Migration from the MVP
 
 - The browser now calls `/api/conditions`. It no longer passes computed weather or soil facts to an AI model.
-- `/api/text-ask` returns a classification from `rain`, `temperature`, `weather`, `soil`, `planting`, `growth`, `drySpell`, `nextRain` or `unknown`. The UI resolves time and formats the final answer. Recognized weekday names refer to their first occurrence in the forecast. An ISO date must be in the forecast.
+- `/api/text-ask` returns a classification from `rain`, `temperature`, `weather`, `soil`, `planting`, `irrigation`, `growth`, `drySpell`, `nextRain` or `unknown`. The UI resolves time and formats the final answer. Recognized weekday names refer to their first occurrence in the forecast. An ISO date must be in the forecast.
 - `/api/voice` returns a transcript only. The web client sends the final localized wording separately to `/api/tts`. That endpoint now returns audio bytes instead of JSON with base64.
 - The old `/api/explain` and `/api/translate` endpoints were removed. The dashboard uses measured facts and prewritten translations. Migrate any separate clients before deploying.
 

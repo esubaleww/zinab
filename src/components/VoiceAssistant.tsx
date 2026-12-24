@@ -10,16 +10,18 @@ import type { ComputedFacts } from "@/lib/facts";
 import { translator, type Language, type Crop } from "@/lib/language";
 import { stageLabel, type Stage } from "@/lib/agronomy/stages";
 import { CropSelect } from "./CropGuide";
+import type { PlantingWindow } from "@/lib/agronomy/window";
 
 interface Props {
   language: Language;
   facts?: ComputedFacts;
   crop: Crop;
   stage: Stage | null;
+  dates: PlantingWindow;
   onCrop: (value: Crop) => void;
 }
 
-export default function VoiceAssistant({ language, facts, crop, onCrop, stage }: Props) {
+export default function VoiceAssistant({ language, facts, crop, onCrop, stage, dates }: Props) {
   const t = translator(language);
   const [question, setQuestion] = useState("");
   const [answer, setAnswer] = useState("");
@@ -47,8 +49,8 @@ export default function VoiceAssistant({ language, facts, crop, onCrop, stage }:
     request.current = controller;
     setQuestion(text);
     setAnswer("");
-    const dates = facts.daily.map(d => d.date);
-    let intent = interpret(text, dates);
+    const forecastDates = facts.daily.map(d => d.date);
+    let intent = interpret(text, forecastDates);
     if (intent.topic === "unknown" && intent.period !== "unsupported") {
       setWaiting(true);
       try {
@@ -57,14 +59,14 @@ export default function VoiceAssistant({ language, facts, crop, onCrop, stage }:
           body: JSON.stringify({ text }),
           signal: AbortSignal.any([controller.signal, AbortSignal.timeout(9000)]),
         });
-        if (res.ok) intent = interpret(text, dates, (await res.json()).topic);
+        if (res.ok) intent = interpret(text, forecastDates, (await res.json()).topic);
       } catch {
         // The localized unknown-topic answer is still available offline.
       }
     }
     if (controller.signal.aborted) return;
     setWaiting(false);
-    const response = answerFor(intent, facts, crop, language, stage);
+    const response = answerFor(intent, facts, crop, language, stage, dates);
     setAnswer(response);
     if (aloud) speak(response, language);
   }
@@ -78,6 +80,10 @@ export default function VoiceAssistant({ language, facts, crop, onCrop, stage }:
       <p className="muted">
         <a href="#crop-guide" className="underline underline-offset-4">
           {stage ? stageLabel(stage, language) : t("Choose a growth stage","የዕድገት ደረጃ ይምረጡ","Sadarkaa guddinaa filadhu")} ↓
+        </a>
+        {" · "}
+        <a href="#planting" className="underline underline-offset-4">
+          {t("Planting window","የመዝሪያ ጊዜ","Yeroo facaasaa")} ↓
         </a>
       </p>
       <button type="button" className="mic-button" disabled={!facts || voice.isProcessing || waiting}

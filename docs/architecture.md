@@ -21,6 +21,8 @@
 | `src/lib/ai/intent.ts` and `answer.ts` | Question interpretation and dated answer rendering |
 | `src/lib/ai/crops.ts` | Crop-specific observations for discussion |
 | `src/lib/agronomy/stages.ts` | Localized signs and field checks for the selected crop and observed stage |
+| `src/lib/agronomy/window.ts` | Gregorian date validation, inclusive forecast overlap, status and localized wording |
+| `src/lib/agronomy/references.ts` | [Published calendars](plan.md#planting-windows) with explicit geographic and farming limits |
 | `src/lib/ai/speech.ts` | Provider routing, audio validation and playback cache |
 | `src/app/api/` | [HTTP API](api-spec.md) |
 
@@ -39,6 +41,14 @@
 Missing precipitation invalidates a total and dry run for any period that includes the gap. Zero remains valid. Weather expires on a local date change or after an hour, checked every 30 seconds while visible and on return to the tab. The displayed refresh timestamp records retrieval time. Provider model runs may be older.
 
 The [Open-Meteo documentation](https://open-meteo.com/en/docs) describes daily and hourly fields. See [ISRIC data definitions](https://docs.isric.org/globaldata/soilgrids/SoilGrids_faqs_01.html) and [service availability](https://docs.isric.org/globaldata/soilgrids/SoilGrids_faqs_02.html) before planning coverage.
+
+## Crop observations and dates
+
+The crop guide, planting planner, forecast and assistant share one selection. Changing the field or crop clears the stage and dates. Selecting a stage after sowing clears the dates. Changing language preserves both inputs. Changing the stage or dates clears the previous reply and stops playback.
+
+The planner uses the first date of the current Ethiopian forecast as today. Each date in the overlap must have exactly one valid rainfall amount for the total to be available. A request about a specific day or the coming week narrows the comparison to that period. Irrigation questions do not use sowing dates.
+
+Selections live in page memory until reload. The planner never submits dates to weather or classification services. A spoken question or an answer read aloud may include dates and passes through the relevant speech provider.
 
 ## Failure handling and privacy
 
