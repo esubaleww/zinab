@@ -7,16 +7,19 @@ import { answerFor } from "@/lib/ai/answer";
 import { interpret } from "@/lib/ai/intent";
 import { Icon } from "./Icon";
 import type { ComputedFacts } from "@/lib/facts";
-import { cropNames, crops, translator, type Language, type Crop } from "@/lib/language";
+import { translator, type Language, type Crop } from "@/lib/language";
+import { stageLabel, type Stage } from "@/lib/agronomy/stages";
+import { CropSelect } from "./CropGuide";
 
 interface Props {
   language: Language;
   facts?: ComputedFacts;
   crop: Crop;
+  stage: Stage | null;
   onCrop: (value: Crop) => void;
 }
 
-export default function VoiceAssistant({ language, facts, crop, onCrop }: Props) {
+export default function VoiceAssistant({ language, facts, crop, onCrop, stage }: Props) {
   const t = translator(language);
   const [question, setQuestion] = useState("");
   const [answer, setAnswer] = useState("");
@@ -30,6 +33,7 @@ export default function VoiceAssistant({ language, facts, crop, onCrop }: Props)
     t("Rain tomorrow?", "ነገ ዝናብ ይኖራል?", "Boru roobni jiraa?"),
     t("Should I plant?", "ልዝራ?", "Nan facaasa?"),
     t("Soil moisture?", "የአፈር እርጥበት?", "Jiidhina biyyee?"),
+    t("Growth stage?", "የዕድገት ደረጃ?", "Sadarkaa guddinaa?"),
   ];
 
   useEffect(() => () => request.current?.abort(), []);
@@ -60,7 +64,7 @@ export default function VoiceAssistant({ language, facts, crop, onCrop }: Props)
     }
     if (controller.signal.aborted) return;
     setWaiting(false);
-    const response = answerFor(intent, facts, crop, language);
+    const response = answerFor(intent, facts, crop, language, stage);
     setAnswer(response);
     if (aloud) speak(response, language);
   }
@@ -69,16 +73,13 @@ export default function VoiceAssistant({ language, facts, crop, onCrop }: Props)
     <section className="assistant" id="ask" aria-labelledby="ask-title">
       <div className="row">
         <h2 id="ask-title">{t("Ask Zinab", "ዝናብን ይጠይቁ", "Zinab gaafadhu")}</h2>
-        <label className="pill crop">
-          <Icon name="leaf" size={18}/>
-          <select value={crop} aria-label={t("Crop", "ሰብል", "Midhaan")}
-            onChange={e => onCrop(e.target.value as Crop)}>
-            {crops.map(value => <option key={value} value={value}>{cropNames[value][language]}</option>)}
-          </select>
-        </label>
+        <CropSelect {...{crop, language, onCrop}}/>
       </div>
-      <p className="muted">{t("Ask about rain, soil or planting in your field.",
-        "ስለ ዝናብ፣ አፈር ወይም ዘር ይጠይቁ።", "Waa’ee roobaa, biyyee ykn facaasa gaafadhaa.")}</p>
+      <p className="muted">
+        <a href="#crop-guide" className="underline underline-offset-4">
+          {stage ? stageLabel(stage, language) : t("Choose a growth stage","የዕድገት ደረጃ ይምረጡ","Sadarkaa guddinaa filadhu")} ↓
+        </a>
+      </p>
       <button type="button" className="mic-button" disabled={!facts || voice.isProcessing || waiting}
         aria-pressed={voice.isRecording}
         onClick={() => {

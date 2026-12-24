@@ -18,6 +18,16 @@ The first three milestones describe the initial implementation. The pilot, field
 
 ## Crop guidance
 
+### Growth stages
+
+Choose a crop under **My crop**, then select the stage that best fits observations across the field. The guide covers preparation before sowing, emergence, leaf growth, flowering, grain filling and maturity. These are broad categories. Conditions vary within a field and between varieties. If unsure, clear the stage and compare the physical signs with a development agent.
+
+The selected stage informs field checks and answers to “What growth stage?” in all three languages. Asking about a different stage shows its signs without changing the selection. A crop or field change clears it. The observation lives in the current tab until reload. Weather, soil estimates and days since sowing cannot determine a stage.
+
+Sources for identification include the University of Minnesota guides to [maize](https://extension.umn.edu/agriculture/crop-production/corn/growth-and-development), [wheat](https://extension.umn.edu/agriculture/crop-production/small-grains/spring-wheat-growth-and-development-guide) and [barley](https://extension.umn.edu/agriculture/crop-production/small-grains/spring-barley-growth-and-development-guide), [Texas A&M on sorghum](https://mytexas.ag.tamu.edu/publications/sorghum-growth-and-development/), and [KEPHIS, teff observations on pages 97–98](https://www.kephis.go.ke/sites/default/files/2025-05/NPT%20MANUAL%20-%20ALL%20CROPS%20with%20photos-January%202025%20Edition.pdf#page=97). The guide uses physical signs only. Ethiopian variety, wording and language review is still pending.
+
+### Field observations
+
 Early versions assigned the same risk badge to all crops using rainfall totals and dry runs. The dashboard now reports those values directly. Each crop has a different field check. The forecast cannot establish root-zone water, cultivar, drainage, irrigation access or sowing readiness.
 
 | Crop | Observation to discuss | Reference |
