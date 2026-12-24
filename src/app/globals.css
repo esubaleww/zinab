@@ -154,9 +154,9 @@ footer p { margin-top: 8px; }
   .wordmark svg { width: 20px; }
   .settings { gap: 8px; }
   .settings > button { max-width: 36vw; padding-inline: 9px; gap: 5px; font-size: .81rem; }
-  .language { font-size: .8rem; min-width: 0; flex-shrink: 0; }
+  .language { font-size: .8rem; flex: 0 0 108px; }
   .language > svg { display: none; }
-  .language select { max-width: 24vw; }
+  .language select { width: 108px; }
   .top-grid { padding: 26px 0; gap: 16px; }
   .eyebrow { font-size: .68rem; }
   h1 { font-size: clamp(2rem,9vw,2.7rem); }
@@ -181,6 +181,10 @@ footer p { margin-top: 8px; }
   .rain-line svg { display: none; }
   .totals dt, .caption { font-size: .8rem; }
   .totals dd { font-size: 1.25rem; }
+}
+@media (max-width: 374px) {
+  .wordmark span { display: none; }
+  .settings > button { max-width: 35vw; padding-inline: 7px; gap: 3px; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }

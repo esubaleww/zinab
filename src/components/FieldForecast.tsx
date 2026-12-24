@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { pickDayIcon, type ComputedFacts } from "@/lib/facts";
-import { translator, cropNames, type Crop, type Language } from "@/lib/language";
+import { translator, cropNames, forecastDate, type Crop, type Language } from "@/lib/language";
 import { fieldCheck } from "@/lib/ai/crops";
 import { Icon } from "./Icon";
 
@@ -11,9 +11,6 @@ export default function FieldForecast({ facts, crop, language, loading }: Props)
   const t = translator(language);
   const measure = (n: number | null | undefined, unit: string) => n == null ? "—" : `${Number(n.toFixed(2))}${unit}`;
   const days = facts?.daily.slice(0, count);
-  const format = new Intl.DateTimeFormat(language, {
-    weekday: "short", day: "numeric", month: "short", timeZone: "Africa/Addis_Ababa", calendar: "gregory",
-  });
 
   return <>
     <section id="forecast" className="forecast" aria-busy={loading}>
@@ -30,7 +27,7 @@ export default function FieldForecast({ facts, crop, language, loading }: Props)
           {days.map((d,i) => <article key={d.date} className="day">
             <div className="day-date">
               <time dateTime={d.date}>{i === 0 ? t("Today","ዛሬ","Har’a") :
-                i === 1 ? t("Tomorrow","ነገ","Boru") : format.format(new Date(d.date))}</time>
+                i === 1 ? t("Tomorrow","ነገ","Boru") : forecastDate(d.date, language, true)}</time>
               <Icon name={d.rainMm == null ? "thermometer" : pickDayIcon(d)} size={26}/>
             </div>
             <p><strong>{measure(d.tMax,"°")}</strong> <span>{measure(d.tMin,"°")}</span></p>

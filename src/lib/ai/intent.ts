@@ -1,4 +1,4 @@
-import { cropNames, crops, type Crop } from "../language";
+import { cropNames, crops, weekdays, type Crop } from "../language";
 
 export const topics = [
   "rain", "temperature", "weather", "soil", "planting", "drySpell", "nextRain", "unknown",
@@ -38,11 +38,13 @@ function periodOf(q: string, dates: string[]): Omit<Intent,"topic"> | null {
   if (/this week|next (?:7|seven) days|በዚህ ሳምንት|በሚቀጥሉት 7|torban kana/i.test(q))
     return { period: "next7", day: 0 };
 
-  const weekday = q.match(/\b(sunday|monday|tuesday|wednesday|thursday|friday|saturday)\b/i);
-  if (weekday && !/\bnext\b/i.test(q)) {
-    const day = dates.findIndex(date => new Intl.DateTimeFormat("en", {
-      timeZone: "UTC", weekday: "long",
-    }).format(new Date(date)).toLowerCase() === weekday[0].toLowerCase());
+  const words = q.replace(/እሁድ/g,"እሑድ").replace(/አርብ/g,"ዓርብ")
+    .replace(/ሀሙስ/g,"ሐሙስ").replace(/ረቡእ/g,"ረቡዕ").split(/[^\p{L}]+/u);
+  const namedDays = Object.values(weekdays).flatMap(names =>
+    names.flatMap((name, index) => words.includes(name.toLowerCase()) ? [index] : []));
+  if (namedDays.length > 0) {
+    if (namedDays.length > 1 || /\bnext\b|የሚቀጥለው|dhufu/i.test(q)) return unsupported;
+    const day = dates.findIndex(date => new Date(date).getUTCDay() === namedDays[0]);
     return day < 0 ? unsupported : { period: "day", day };
   }
   if (/\d|week|month|year|monday|tuesday|wednesday|thursday|friday|saturday|sunday|\b(?:hours|days|january|february|march|april|may|june|july|august|september|october|november|december)\b|ወር|ሳምንት|torban|ji.a/iu.test(q))

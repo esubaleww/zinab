@@ -7,7 +7,7 @@ import LocationPicker from "@/components/LocationPicker";
 import VoiceAssistant from "@/components/VoiceAssistant";
 import FieldForecast from "@/components/FieldForecast";
 import { useConditions } from "@/lib/hooks/useConditions";
-import { languageNames, languages, translator, type Language, type Crop } from "@/lib/language";
+import { forecastDate, languageNames, languages, translator, type Language, type Crop } from "@/lib/language";
 import { DEFAULT_PRESET } from "@/lib/presets";
 import type { Place } from "@/lib/places";
 
@@ -53,7 +53,7 @@ export default function Home() {
             <section aria-busy={loading} className="overview">
               <div className="eyebrow">
                 <span className="dot"/>
-                {date ? date.toLocaleDateString(language,{...dateOptions,weekday:"long",month:"long",day:"numeric"}) :
+                {facts ? forecastDate(facts.daily[0].date, language) :
                   t("Field weather","የእርሻ አየር ሁኔታ","Haala qilleensa qonnaa")}
               </div>
               <h1>{language === "en" ? <>Today in <em>{place.name}</em></> :

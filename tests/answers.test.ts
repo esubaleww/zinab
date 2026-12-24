@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { answerFor } from "../src/lib/ai/answer";
 import { interpret } from "../src/lib/ai/intent";
-import { crops, languages, type Language } from "../src/lib/language";
+import { crops, forecastDate, languages, type Language } from "../src/lib/language";
 import type { ComputedFacts } from "../src/lib/facts";
 import { POST } from "../src/app/api/text-ask/route";
 
@@ -57,6 +57,9 @@ test("uncertain times and unsupported questions do not silently use today's rain
 test("localized questions render measurements without translating numbers", () => {
   assert.match(ask("ነገ ዝናብ ይዘንባል?",facts,"am"), /12 ሚ.ሜ/);
   assert.match(ask("Boru roobni ni roobaa?",facts,"om"), /Roobni 12 mm/);
+  assert.match(ask("Jimaata roobni ni jiraa?",facts,"om"), /Roobni 12 mm/);
+  assert.match(ask("አርብ ዝናብ ይዘንባል?",facts,"am"), /12 ሚ.ሜ/);
+  assert.equal(forecastDate("2026-12-25","om"), "Jimaata, Mudde 25");
   for (const language of languages) {
     const checks = crops.map(crop => answerFor(interpret("Should I plant?", dates), facts, crop, language));
     assert.equal(new Set(checks).size, crops.length);
