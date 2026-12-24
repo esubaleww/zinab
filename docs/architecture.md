@@ -19,7 +19,7 @@
 | `src/lib/services/conditions.ts` | Join weather dates and optional soil data |
 | `src/lib/connectors/` | Provider parsing, unit checks, timeouts and soil caching |
 | `src/lib/facts.ts` | Measurements, complete-period totals and dry runs |
-| `src/lib/ai/intent.ts` and `answer.ts` | Question interpretation and dated answer rendering |
+| `src/lib/ai/intent.ts`, `answer.ts` and `questions.ts` | Local interpretation, dated answers, quick questions and spoken replies |
 | `src/lib/ai/crops.ts` | Crop-specific observations for discussion |
 | `src/lib/agronomy/stages.ts` | Localized signs and field checks for the selected crop and observed stage |
 | `src/lib/agronomy/window.ts` | Gregorian date validation, inclusive forecast overlap, status and localized wording |
@@ -45,6 +45,10 @@ Missing precipitation invalidates a total and dry run for any period that includ
 The [Open-Meteo documentation](https://open-meteo.com/en/docs) describes daily and hourly fields. See [ISRIC data definitions](https://docs.isric.org/globaldata/soilgrids/SoilGrids_faqs_01.html) and [service availability](https://docs.isric.org/globaldata/soilgrids/SoilGrids_faqs_02.html) before planning coverage.
 
 ## Local date and speech
+
+Ask Zinab displays forecast dates in the Ethiopian calendar. Planting answers keep the Gregorian dates used in the planner for comparison. Speech uses Ethiopian dates in both cases. The same dated measurements feed both versions.
+
+An unsent question stays in memory across a forecast refresh, including a failed refresh and retry. Refreshing clears the answer and cancels pending work. Changing field, crop, stage, planting dates or language also clears the draft. Cancelling while recording discards the clip before upload. Once transcription begins, cancellation can stop the client waiting for a result, but the provider may already have received the clip.
 
 The heading and spoken dates use the [Ethiopian calendar](https://ethiopianembassy.org/ethiopian-time/). The [Ethiopian clock](https://www.ethiopia-emb.or.jp/e-front/e-profile/) counts from 12 at 06:00 and again at 18:00 EAT. The update label reads the retrieval instant in Addis Ababa with a daypart. A reading of 07:05 EAT becomes 1:05 in the morning. The forecast day still changes at local midnight. Weather keys, date inputs and the published planting examples remain Gregorian.
 

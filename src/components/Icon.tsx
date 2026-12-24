@@ -2,6 +2,12 @@
 
 export type IconName =
   | "arrow"
+  | "calendar"
+  | "edit"
+  | "plus"
+  | "sprout"
+  | "wheat"
+  | "speaker"
   | "chevron"
   | "cloud"
   | "droplet"
@@ -22,6 +28,15 @@ export type IconName =
 
 export function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
   const paths: Record<IconName, React.ReactNode> = {
+    calendar: <>
+      <rect x="3" y="5" width="18" height="16" rx="3"/>
+      <path d="M8 3v4m8-4v4M3 10h18m-13 5h2m4 0h2"/>
+    </>,
+    edit: <path d="m3.5 16.5 13-13a2 2 0 0 1 3 0l1 1a2 2 0 0 1 0 3l-13 13-5 1zM14 6l4 4"/>,
+    plus: <path d="M12 4v16M4 12h16"/>,
+    sprout: <path d="M5 21h14M12 21v-6C12 9 7 8 2 8c1 6 5 8 10 7Zm0-2c0-6 2-10 10-10-1 6-4 9-10 10Z"/>,
+    wheat: <path d="M12 22v-5m0 1Q5 18 5 12q7 1 7 6Zm0 0q7 0 7-6-7 1-7 6Zm0-6Q5 12 5 6q7 1 7 6Zm0 0q7 0 7-6-7 1-7 6Zm0-3q-4-4 0-8 4 4 0 8Z"/>,
+    speaker: <path d="M11 4 6 9H3v6h3l5 5zM15 9q3 3 0 6m3-9q6 6 0 12"/>,
     stop: <rect x="5" y="5" width="14" height="14" rx="2" fill="currentColor" />,
     refresh: <path d="M20 5v6h-6M20 11a8 8 0 1 0-1.2 5" />,
     globe: <><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></>,

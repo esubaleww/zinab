@@ -21,7 +21,7 @@ Let the farmer try each task before giving hints. Record each hint. Ask the farm
 | Find a field | Compare two known pins in different woredas. Confirm the district with the development agent. Open location details, save and reopen a pin, and verify the forecast stays tied to the pin. Check the missing district message. |
 | Listen to today’s forecast | Confirm the Ethiopian date, morning or evening clock reading, location, temperature range, rainfall amounts for each day, soil estimate and crop check. Ask the participant to repeat the difference between zero and unavailable. |
 | Ask about tomorrow’s rain | Compare the reply with the same forecast snapshot and the next calendar day in Ethiopia. Ask what the millimetres and percentage each mean. |
-| Repeat by voice, with permission | Check that the transcript preserves the question and day. Listen for the right language, units and numbers. Try stopping playback. If speech fails or permission is denied, try typing the same question. |
+| Repeat by voice, with permission | Check the recording timer and finish the question. Verify the transcript and day. Use the pencil to correct a word and send again. Listen for the right language, units and numbers. Stop playback, then choose New question. |
 | Ask about soil and planting | The farmer can distinguish a model estimate from a measurement taken in the field and identify what to confirm with the development agent. Switch crops and check that the guidance changes. |
 | Compare a sowing window | Enter practice dates that extend beyond the forecast. Ask which days the total covers, what a missing value means and whether a highlighted day proves the field is ready. Repeat with reversed dates, a single day and dates outside the forecast. |
 | Check the source and reset the dates | Compare the examples for wheat. The Aba’ala example has no dates and neither example changes the inputs. Changing language preserves dates. Switching field, crop or choosing a stage after sowing clears them. |
@@ -31,6 +31,10 @@ Use natural wording first. For a repeatable comparison, try “Will it rain tomo
 
 ## 3. Rehearse failures before the pilot
 
+- [ ] Type part of a practice question, then deny microphone access. Check the draft. With permission, cancel once while recording and once during transcription. Check that the draft stays usable and no late answer starts playing.
+- [ ] With a draft in the box, tap a suggestion and edit it. Restore the original draft. Repeat, submit the edited question, then choose New question and check the original draft again.
+- [ ] Refresh with a draft and a blocked forecast request. Reconnect and retry from Ask Zinab. Check that the draft survives, the old reply clears and all four quick questions work in each language without a classification service.
+- [ ] Stop a reply while audio loads. Block playback, try again and verify that the written answer stays readable and the pencil still lets you edit the question.
 - [ ] On a slow connection, switch from the first town to the second before the first request returns. Repeat during voice playback and while waiting for a reply. Block the second request. Verify that the first town’s numbers never appear under the second town’s name.
 - [ ] Disconnect after loading a forecast. Change towns, then reconnect and retry. Check that the failure is visible and recovery shows the selected place. Record a cold offline launch separately.
 - [ ] With controlled test data, compare tomorrow with 0 mm and 12 mm while keeping the same forecast total. Then remove tomorrow’s rainfall and soil moisture. Missing values must stay unavailable. Zero rain must remain zero.

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { translator, type Language } from "@/lib/language";
 
 export function useSpeakText() {
-  const [isSpeaking, setSpeaking] = useState(false);
+  const [phase, setPhase] = useState<"idle" | "loading" | "playing">("idle");
   const [error, setError] = useState<string | null>(null);
   const active = useRef<AbortController | null>(null);
 
@@ -11,7 +11,7 @@ export function useSpeakText() {
   function stop() {
     active.current?.abort();
     active.current = null;
-    setSpeaking(false);
+    setPhase("idle");
     setError(null);
   }
 
@@ -20,7 +20,7 @@ export function useSpeakText() {
     stop();
     const job = new AbortController();
     active.current = job;
-    setSpeaking(true);
+    setPhase("loading");
     const t = translator(language);
     const synth = window.speechSynthesis;
     // Ask the device to load its voice list while the server prepares the clip.
@@ -29,8 +29,12 @@ export function useSpeakText() {
     function finish(message: string | null = null) {
       if (job.signal.aborted) return;
       active.current = null;
-      setSpeaking(false);
+      setPhase("idle");
       setError(message);
+    }
+
+    function playing() {
+      if (!job.signal.aborted) setPhase("playing");
     }
 
     let configured = true;
@@ -48,6 +52,7 @@ export function useSpeakText() {
       const url = URL.createObjectURL(clip);
       const audio = new Audio(url);
       await new Promise<void>((resolve, reject) => {
+        audio.onplaying = playing;
         audio.onended = () => resolve();
         audio.onerror = () => reject(new Error("Cannot play audio"));
         job.signal.addEventListener("abort", () => {
@@ -78,6 +83,7 @@ export function useSpeakText() {
       const utterance = new SpeechSynthesisUtterance(text);
       utterance.voice = voice;
       utterance.lang = voice.lang;
+      utterance.onstart = playing;
       utterance.onend = () => finish();
       utterance.onerror = () => finish(failed);
       job.signal.addEventListener("abort", () => synth.cancel(), { once: true });
@@ -85,5 +91,5 @@ export function useSpeakText() {
     }
   }
 
-  return { speak, stop, isSpeaking, error };
+  return { speak, stop, phase, error };
 }

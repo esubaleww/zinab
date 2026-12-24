@@ -47,7 +47,7 @@ export default function Home() {
   const location = placeLabel(place, district, language);
   const { snapshot, loading, error, refresh } = useConditions(place.lat, place.lon);
   const facts = snapshot?.facts;
-  const active = `${place.lat}/${place.lon}/${snapshot?.fetchedAt}/${crop}/${language}/${stage}/${dates.start}/${dates.end}`;
+  const active = `${place.lat}/${place.lon}/${crop}/${language}/${stage}/${dates.start}/${dates.end}`;
 
   useEffect(() => { document.documentElement.lang = language; }, [language]);
 
@@ -125,7 +125,7 @@ export default function Home() {
               </>}
             </section>
             <VoiceAssistant key={active} language={language} crop={crop} onCrop={changeCrop} facts={facts} stage={stage}
-              dates={dates} fetchedAt={snapshot?.fetchedAt} area={district?.woreda ??
+              dates={dates} loading={loading} onRetry={refresh} fetchedAt={snapshot?.fetchedAt} area={district?.woreda ??
                 (place.field || place.displayName ? t("your field", "ማሳዎ", "lafa keessanii") : place.name)}/>
           </div>
         </div>

@@ -1,0 +1,187 @@
+.panel {
+  container-type: inline-size;
+  color: var(--ink);
+  background: #fffffb;
+  padding: clamp(20px, 2.1vw, 30px);
+  border-radius: 28px;
+  box-shadow: 0 16px 64px #09261038;
+  overflow-wrap: anywhere;
+}
+.panel svg { flex: none; }
+.panel button { min-height: 44px; }
+.panel :is(button, a):focus-visible { outline: 3px solid #307cb2; outline-offset: 2px; }
+.heading, .context, .context a, .mic, .micIcon, .wave, .entry, .entry button,
+.prompts button, .briefing, .pending, .offline button, .toolbar, .toolbar button, .question {
+  display: flex;
+  align-items: center;
+}
+.heading { gap: 8px; justify-content: space-between; flex-wrap: wrap; }
+.heading h2 { font-size: clamp(1.42rem, 6.7cqi, 1.9rem); }
+.heading label { padding: 0 12px; max-width: 100%; }
+.heading select { min-height: 44px; min-width: 0; }
+.context {
+  gap: 0 18px;
+  margin: 0 0 10px;
+  flex-wrap: wrap;
+}
+.context a {
+  min-height: 44px;
+  gap: 6px;
+  color: #456758;
+  font-size: .88rem;
+  font-weight: 550;
+}
+.context a:hover, .toolbar button:last-child:hover { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; }
+.context a svg:last-child { margin-left: -3px; }
+.panel .mic {
+  gap: 14px;
+  width: 100%;
+  padding: 14px 18px 14px 14px;
+  background: linear-gradient(105deg, #113f31 10%, #1a523c);
+  border-radius: 20px;
+  text-align: left;
+  color: white;
+  font-size: 1.08rem;
+  line-height: 1.3;
+  font-weight: 670;
+  letter-spacing: -.015em;
+}
+.mic[aria-disabled="true"] { cursor: default; }
+.mic[data-phase="idle"][aria-disabled="true"] { opacity: .6; }
+.mic[aria-disabled="false"]:hover { background: #215d42; }
+.mic[data-phase="recording"] { background: #883e2f; }
+.mic[data-phase="recording"]:hover { background: #743224; }
+.mic small {
+  display: block;
+  font-size: .8rem;
+  margin-top: 3px;
+  color: #e4f2dc;
+  font-weight: 470;
+  letter-spacing: normal;
+  font-variant-numeric: tabular-nums;
+}
+.micIcon {
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  justify-content: center;
+  background: var(--leaf);
+  color: var(--ink);
+}
+.mic[data-phase="recording"] .micIcon { background: #fff0e5; color: #883e2f; }
+.wave { margin-left: auto; gap: 3px; mask-image: linear-gradient(90deg, #0006, #000 42%, #000 60%, #0006); }
+.wave i { width: 3px; border-radius: 8px; background: var(--leaf); }
+.mic[data-phase="recording"] i { background: #fff; animation: listening .6s ease-in-out infinite alternate; }
+@keyframes listening { to { transform: scaleY(.25); } }
+
+.entry {
+  margin: 12px 0 16px;
+  padding: 5px 6px 5px 16px;
+  gap: 8px;
+  border: 1px solid #bacbbd;
+  border-radius: 16px;
+  background: white;
+}
+.entry input { flex: 1; min-width: 0; min-height: 44px; font-size: 1rem; outline: none; }
+.entry input::placeholder { color: #61766c; }
+.entry:focus-within { border-color: #277751; box-shadow: 0 0 0 3px #26714a24; }
+.entry button {
+  width: 44px;
+  border-radius: 12px;
+  justify-content: center;
+  background: var(--leaf);
+}
+.entry button:hover:enabled { background: #cce752; }
+.entry button:disabled { background: #edf2e8; color: #74867b; opacity: 1; }
+.restore { margin: -8px 0 6px; color: #235c45; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+.prompts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+.prompts button {
+  gap: 9px;
+  border: 1px solid #dbe5d9;
+  border-radius: 13px;
+  font-size: .9rem;
+  font-weight: 570;
+  line-height: 1.35;
+  text-align: left;
+  padding: 12px;
+  background: #f8faf3;
+}
+.prompts svg { color: #35724d; }
+.prompts button:nth-child(-n+2) svg { color: #27728a; }
+.prompts button:last-child svg { color: #986222; }
+.prompts button:hover:enabled, .question button:hover { background: #eff6d9; border-color: #bccfaa; }
+.panel .briefing {
+  justify-content: center;
+  width: 100%;
+  gap: 9px;
+  font-weight: 650;
+  font-size: .92rem;
+  margin: 14px 0 -12px;
+  min-height: 50px;
+  padding-top: 4px;
+  color: #235c45;
+  border-top: 1px solid var(--line);
+}
+.briefing:enabled:hover { text-decoration: underline; text-underline-offset: 4px; }
+.pending, .offline, .notice { line-height: 1.5; font-size: .93rem; }
+.pending { justify-content: space-between; gap: 6px; }
+.pending button { color: #893625; padding-inline: 10px; font-weight: 650; }
+.pending + .entry { margin-top: 0; }
+.notice { margin-top: 10px; padding: 10px 14px; border-radius: 12px; background: #fff1db; color: #75341b; }
+.offline { color: var(--faint); text-align: center; padding: 16px 0; }
+.offline button { color: var(--ink); font-weight: 650; gap: 7px; margin: 6px auto 0; }
+
+.answer { border-top: 1px solid var(--line); }
+.toolbar { padding-top: 14px; justify-content: space-between; flex-wrap: wrap; gap: 6px; }
+.toolbar button { gap: 6px; font-size: .91rem; font-weight: 650; }
+.toolbar .play { min-width: 110px; padding: 0 15px; justify-content: center; background: var(--ink); color: white; border-radius: 50px; }
+.play svg { color: var(--leaf); }
+.toolbar .play:hover { background: #236448; }
+.spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid #ffffff66;
+  border-top-color: white;
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.question { margin: 18px 0 14px; gap: 8px; justify-content: space-between; }
+.question h3 { line-height: 1.3; font-weight: 650; font-size: 1.3rem; letter-spacing: -.02em; }
+.question button { flex: none; width: 44px; display: grid; place-items: center; background: #eff4e9; border-radius: 50%; }
+.body p { margin-top: 10px; line-height: 1.62; color: #2c493c; }
+.body strong { color: var(--ink); letter-spacing: normal; white-space: nowrap; }
+.body p + p:last-child {
+  margin-top: 16px;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: #eef4df;
+  color: var(--ink);
+}
+
+@media (max-width: 560px) {
+  .panel { padding: 18px 16px; border-radius: 22px; }
+}
+@container (max-width: 375px) {
+  .context { justify-content: space-between; gap: 0 6px; margin-bottom: 6px; }
+  .context a { font-size: .82rem; gap: 4px; }
+  .panel .mic { padding: 12px; gap: 11px; font-size: 1rem; border-radius: 17px; }
+  .micIcon { height: 44px; width: 44px; }
+  .wave { gap: 2px; }
+  .wave i:nth-child(-n+4), .wave i:nth-last-child(-n+4) { display: none; }
+  .entry { margin-block: 10px 12px; padding-left: 12px; }
+  .prompts { gap: 7px; }
+  .prompts button { font-size: .83rem; padding: 10px 8px; gap: 6px; }
+  .panel .briefing { font-size: .87rem; margin-top: 12px; }
+}
+@container (max-width: 300px) {
+  .wave, .context a svg:first-child { display: none; }
+  .heading label svg { display: none; }
+  .heading h2 { font-size: 1.25rem; }
+  .heading label { padding-inline: 7px; }
+  .context a { font-size: .78rem; }
+  .prompts button { flex-direction: column; justify-content: center; text-align: center; }
+  .toolbar button { gap: 4px; font-size: .82rem; }
+  .toolbar .play { min-width: 0; padding-inline: 10px; }
+}
