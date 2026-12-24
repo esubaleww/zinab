@@ -63,6 +63,7 @@ test("a real zero survives aggregation and volumetric moisture keeps its own uni
   assert.equal(facts.rainNext16Mm, 12);
   assert.equal(facts.longestDryRunDays, 14);
   assert.equal(facts.todaySoilMoisturePct, 24.6);
+  assert.equal(facts.soilSource, "soilgrids");
   assert.equal(facts.soilPh, 6.1);
   assert.equal(facts.soilClayPct, 32.1);
   assert.equal(facts.soilSandPct, 36.8);
@@ -77,13 +78,14 @@ test("gaps retain their date and break totals, with weather available during soi
     if (url.includes("isric.org")) throw new Error("Soil timeout");
     return Response.json(data);
   });
-  const facts = computeFacts(await getConditions(7.67, 36.83));
+  const facts = computeFacts(await getConditions(7.671, 36.83));
   assert.equal(facts.daily[1].date, date(1));
   assert.equal(facts.daily[1].rainMm, null);
   assert.equal(facts.daily[2].rainMm, 4);
   assert.equal(facts.rainTodayMm, null);
   assert.equal(facts.rainTodayProb, null);
   assert.equal(facts.todaySoilMoisturePct, null);
+  assert.equal(facts.soilSource, null);
   assert.equal(facts.soilPh, null);
   assert.equal(facts.rain7DaysMm, null);
   assert.equal(facts.rainNext16Mm, null);

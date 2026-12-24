@@ -1,23 +1,24 @@
 import { fetchForecast } from "../connectors/openMeteo";
-import { getCachedSoil } from "../connectors/soilCache";
+import { getSoil } from "./soil";
 import { ethiopiaDate, FORECAST_DAYS, HISTORY_DAYS } from "../facts";
 import type { Conditions, DailyWeather, SoilProfile } from "../types";
 
 const EMPTY_SOIL: SoilProfile = {
+  source: null,
   ph: null,
   clayPct: null,
   sandPct: null,
   organicCarbon: null,
 };
 
-export async function getConditions(lat: number, lon: number): Promise<Conditions> {
+export async function getConditions(lat: number, lon: number, weatherOnly = false): Promise<Conditions> {
   if (!Number.isFinite(lat) || !Number.isFinite(lon) ||
       Math.abs(lat) > 90 || Math.abs(lon) > 180) {
     throw new Error("Invalid coordinates");
   }
   const [weather, soil] = await Promise.all([
     fetchForecast(lat, lon),
-    getCachedSoil(lat, lon).catch(() => EMPTY_SOIL),
+    weatherOnly ? EMPTY_SOIL : getSoil(lat, lon).catch(() => EMPTY_SOIL),
   ]);
 
   const now = new Date();

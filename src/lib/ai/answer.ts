@@ -75,14 +75,28 @@ export function answerFor(
   if (topic === "soil") {
     if (period !== "day" || day !== 0) return unsupported;
     const moisture = facts.todaySoilMoisturePct;
-    const ph = facts.soilPh;
+    const { soilPh: ph, soilClayPct: clay, soilSandPct: sand } = facts;
+    const source = facts.soilSource === "isdasoil" ? "iSDAsoil" : "SoilGrids";
+    const depth = source === "iSDAsoil" ? 20 : 5;
+    const profile = ph == null && clay == null && sand == null
+      ? t("No soil profile available yet. Check the Soil section.",
+          "የአፈር መረጃው ገና አልተገኘም። የአፈር ክፍሉን ይመልከቱ።",
+          "Ragaan biyyee ammaaf hin jiru. Kutaa biyyee ilaali.")
+      : [
+          t(`${source} estimates for the top ${depth} cm.`, `የላይኛው ${depth} ሴ.ሜ የ${source} ግምት።`,
+            `Tilmaama ${source} biyyee gubbaa ${depth} cm.`),
+          ph == null ? t("pH unavailable.", "የpH መረጃ የለም።", "Ragaan pH hin jiru.") : `pH ${ph.toFixed(1)}.`,
+          clay == null ? t("Clay unavailable.", "የሸክላ መረጃ የለም።", "Ragaan suphee hin jiru.")
+            : t(`Clay ${clay}%.`, `ሸክላ ${clay}%።`, `Suphee ${clay}%.`),
+          sand == null ? t("Sand unavailable.", "የአሸዋ መረጃ የለም።", "Ragaan cirrachaa hin jiru.")
+            : t(`Sand ${sand}%.`, `አሸዋ ${sand}%።`, `Cirracha ${sand}%.`),
+        ].join(" ");
     return [
       moisture == null ? t("Moisture unavailable.", "የእርጥበት መረጃ የለም።", "Ragaan jiidhinaa hin jiru.") :
         t(`Estimated soil moisture today at 3–9 cm is ${moisture}% by volume.`,
           `ዛሬ ከ3–9 ሴ.ሜ ጥልቀት የአፈር እርጥበት በመጠን ${moisture}% ይገመታል።`,
           `Jiidhinni biyyee har’aa gad fageenya 3–9 cm irratti qabee dhaan ${moisture}% tilmaamama.`),
-      ph == null ? t("Soil pH unavailable.", "የአፈር pH መረጃ የለም።", "Ragaan pH biyyee hin jiru.") :
-        t(`Estimated topsoil pH is ${ph}.`, `የላይኛው አፈር pH ${ph} ይገመታል።`, `pH biyyee gubbaa ${ph} tilmaamama.`),
+      profile,
     ].join(" ");
   }
   if (topic === "nextRain" || topic === "drySpell") {
