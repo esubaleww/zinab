@@ -1,61 +1,26 @@
-import { NextResponse } from "next/server";
-
-const NOMINATIM_SEARCH = "https://nominatim.openstreetmap.org/search";
+import { searchPlaces } from "@/lib/geocode";
 
 export async function GET(req: Request) {
   const { searchParams } = new URL(req.url);
-  const query = searchParams.get("q");
-
-  if (!query || query.length < 2) {
-    return NextResponse.json({ results: [] });
+  const query = searchParams.get("q")?.trim().replace(/\s+/gu, " ") ?? "";
+  const language = searchParams.get("lang") ?? "en";
+  if (
+    query.length < 2 || query.length > 100 ||
+    (language !== "en" && language !== "am" && language !== "om")
+  ) {
+    return Response.json({ error: "Invalid search" }, { status: 400 });
   }
 
   try {
-    const params = new URLSearchParams({
-      q: query,
-      format: "json",
-      addressdetails: "1",
-      limit: "8",
-      countrycodes: "et",
-    });
-
-    const res = await fetch(`${NOMINATIM_SEARCH}?${params}`, {
-      headers: {
-        "User-Agent": "Zinab/1.0 (https://zinab.example)",
-        "Accept-Language": "en",
-      },
-    });
-
-    if (!res.ok) {
-      return NextResponse.json({ results: [] });
+    const results = await searchPlaces(query, language);
+    if (!results) {
+      return Response.json(
+        { error: "Please retry" },
+        { status: 429, headers: { "Retry-After": "1" } },
+      );
     }
-
-    const data = await res.json();
-
-    const results = data.map((item: any) => {
-      const addr = item.address || {};
-      // Build a clear name like "Liben, Gojam, Amhara"
-      const shortName =
-        addr.village || addr.town || addr.city || addr.county || "Unknown";
-      const region = addr.state || addr.region || "";
-      const zone = addr.state_district || "";
-
-      // If the display name is too long, we truncate it for the UI
-      const displayName = item.display_name;
-
-      return {
-        displayName,
-        shortName,
-        region,
-        zone,
-        lat: parseFloat(item.lat),
-        lon: parseFloat(item.lon),
-      };
-    });
-
-    return NextResponse.json({ results });
-  } catch (err) {
-    console.error("[search] Nominatim failed:", err);
-    return NextResponse.json({ results: [] });
+    return Response.json({ results });
+  } catch {
+    return Response.json({ error: "Search unavailable" }, { status: 502 });
   }
 }
