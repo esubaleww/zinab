@@ -1,5 +1,5 @@
 import type { ComputedFacts } from "../facts";
-import { translator, type Language, type Crop } from "../language";
+import { translator, cropNames, type Language, type Crop } from "../language";
 import { fieldCheck } from "./crops";
 import type { Intent } from "./intent";
 
@@ -11,6 +11,14 @@ export function answerFor(intent: Intent, facts: ComputedFacts, crop: Crop, lang
     "ለዚያ ጊዜ መረጃ የለኝም። ስለዛሬ፣ ነገ ወይም በትንበያው ስላለ ቀን ይጠይቁ።",
     "Yeroo sanaaf ragaan hin jiru. Waa’ee har’aa, boruu ykn guyyaa tilmaamaa gaafadhaa.");
   if (period === "unsupported") return unsupported;
+  if (topic === "planting" && intent.mentionedCrops?.some(value => value !== crop)) {
+    const selected = cropNames[crop][language];
+    return t(
+      `The selected crop is ${selected}. Choose the crop you are asking about, then ask again.`,
+      `የተመረጠው ሰብል ${selected} ነው። የሚጠይቁትን ሰብል መርጠው እንደገና ይጠይቁ።`,
+      `Midhaan filatame ${selected} dha. Midhaan waa’ee isaa gaafattu filadhuutii irra deebi’ii gaafadhu.`,
+    );
+  }
   if (topic === "unknown") return t("I can help with rain, temperature, soil or planting. Try asking about tomorrow’s rain.",
     "ስለ ዝናብ፣ ሙቀት፣ አፈር ወይም ዘር ይጠይቁ።", "Waa’ee roobaa, ho’aa, biyyee ykn facaasa gaafadhaa.");
 
@@ -47,7 +55,7 @@ export function answerFor(intent: Intent, facts: ComputedFacts, crop: Crop, lang
     }
     if (period !== "next16") return unsupported;
     const n = facts.longestDryRunDays;
-    return n == null ? missing : t(`Over the next 16 days, the longest stretch below 1 mm per day is ${n} days.`,
+    return n == null ? missing : t(`Over the next 16 days, the longest stretch below 1 mm per day is ${n} ${n === 1 ? "day" : "days"}.`,
       `በሚቀጥሉት 16 ቀናት ከ1 ሚ.ሜ በታች ዝናብ የሚጠበቅባቸው ረጅሙ ተከታታይ ቀናት ብዛት ${n} ነው።`,
       `Guyyoota 16 dhufanitti roobni guyyaatti 1 mm gadi ta’ee kan turu yeroo dheeraan guyyoota ${n}.`);
   }

@@ -38,11 +38,20 @@ test("dates, units and time periods stay bound to their measurements", () => {
   assert.match(ask("How much rain today?"), /1 mm/);
   assert.doesNotMatch(ask("How much rain today?"), /26 mm/);
   assert.match(ask("How warm tomorrow?"), /26°C/);
-  assert.match(ask("Rain last week?"), /7 mm/);
+  assert.match(ask("Rain past 7 days?"), /7 mm/);
   assert.match(ask("Rain next 7 days?"), /17 mm/);
   assert.match(ask("Rain next 16 days?"), /26 mm/);
   assert.doesNotMatch(ask("Moisture?"), /0%/);
   assert.doesNotMatch(ask("Rain next 7 days?", forecast(null)), /\d+ mm/);
+});
+
+test("uncertain times and unsupported questions do not silently use today's rain", () => {
+  for (const q of ["Rain last 16 days?", "Rain tomorrow morning?", "Rain today or tomorrow?",
+    "Will it rain on Sunday next week?", "Rain in three days?", "Rain next month?", "Grain price?"]) {
+    assert.doesNotMatch(ask(q), /\d+ mm/, q);
+  }
+  assert.equal(interpret("What is my grain worth?", dates).topic, "unknown");
+  assert.equal(interpret("Is my field dry?", dates, "unknown").topic, "unknown");
 });
 
 test("localized questions render measurements without translating numbers", () => {
@@ -53,6 +62,13 @@ test("localized questions render measurements without translating numbers", () =
     assert.equal(new Set(checks).size, crops.length);
     for (const answer of checks) assert.doesNotMatch(answer,/low risk|good conditions/i);
   }
+});
+
+test("a named crop cannot silently receive another crop's field check", () => {
+  assert.match(ask("Should I plant maize?"), /selected crop is Teff/);
+  assert.match(ask("Should I plant teff?"), /seedbed/);
+  assert.match(ask("በቆሎ ልዝራ?", facts, "am"), /ጤፍ/);
+  assert.match(ask("Garbuu nan facaasa?", facts, "om"), /Xaafii/);
 });
 
 test("text API accepts only questions, never client-provided facts", async () => {
