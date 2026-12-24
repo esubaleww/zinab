@@ -50,6 +50,7 @@ The automated tests use fixtures and mocked services. Use the [field checklist](
 
 - [Project plan and release gates](docs/plan.md)
 - [Architecture and data quality](docs/architecture.md)
+- [Woreda boundaries, sources and coverage](docs/woredas.md)
 - [HTTP API and migration notes](docs/api-spec.md)
 - [Pilot checklist](docs/field-testing.md)
 - [Guide for future contributors](CONTRIBUTING.md)

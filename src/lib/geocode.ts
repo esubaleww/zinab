@@ -47,7 +47,6 @@ export async function searchPlaces(query: string, language: Language) {
     addressdetails: "1",
     limit: "6",
     countrycodes: "et",
-    featureType: "settlement",
     "accept-language": language,
   }).toString();
   const response = await fetch(url, {

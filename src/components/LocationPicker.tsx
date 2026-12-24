@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import type { Language } from "@/lib/language";
 import { PRESETS } from "@/lib/presets";
-import { parseSavedPlaces, pointPlace, samePoint, type Place, type SearchResult } from "@/lib/places";
+import { coordinates, parseSavedPlaces, placeLabel, pointPlace, samePoint, type Place, type SearchResult } from "@/lib/places";
+import { useDistrict } from "@/lib/hooks/useDistrict";
 import EthiopiaMap from "./EthiopiaMapDynamic";
 import { Icon } from "./Icon";
 import styles from "./LocationPicker.module.css";
@@ -58,7 +59,7 @@ type Props = {
 
 type Status = "searching" | "none" | "error" | "busy" | "locating" | "gpsError" | "outside" | "storage";
 
-export default function LocationPicker({ place, onSelect, language }: Props) {
+export default function LocationPicker({ place, onSelect, language, label }: Props & { label: ReturnType<typeof placeLabel> }) {
   const text = labels[language];
   const title = useId();
   const modal = useRef<HTMLDialogElement>(null);
@@ -94,9 +95,9 @@ export default function LocationPicker({ place, onSelect, language }: Props) {
     modal.current?.close();
   }
 
-  function select({ lat, lon, name }: Place) {
+  function select(next: Place) {
     close();
-    onSelect({ lat, lon, name });
+    onSelect(next);
   }
 
   function updateSaved(places: Place[]) {
@@ -148,7 +149,7 @@ export default function LocationPicker({ place, onSelect, language }: Props) {
       () => {
         if (!controller.signal.aborted) setStatus("gpsError");
       },
-      { timeout: 10000, maximumAge: 60000 },
+      { timeout: 15000, maximumAge: 30000, enableHighAccuracy: true },
     );
   }
 
@@ -156,7 +157,7 @@ export default function LocationPicker({ place, onSelect, language }: Props) {
     <>
       <button type="button" className={styles.trigger} onClick={open} aria-haspopup="dialog" title={text.title}>
         <Icon name="location" size={17} />
-        <span>{place.name}</span>
+        <span>{label.name}</span>
         <Icon name="chevron" size={15} />
       </button>
       <dialog ref={modal} aria-labelledby={title} onCancel={reset} className={styles.dialog}>
@@ -214,7 +215,10 @@ export default function LocationPicker({ place, onSelect, language }: Props) {
                 <h3>{text.saved}</h3>
                 {saved.map((item) => (
                   <div className={styles.saved} key={`${item.lat},${item.lon}`}>
-                    <button type="button" onClick={() => select(item)}>{item.name}</button>
+                    <button type="button" onClick={() => select(item)}>
+                      {item.field && item.name.includes("° N,") ? placeLabel(item, null, language).name : item.name}
+                      {item.field ? <small>{coordinates(item)}</small> : item.displayName && <small>{item.displayName}</small>}
+                    </button>
                     <button type="button" aria-label={`${text.remove} ${item.name}`}
                       onClick={() => updateSaved(saved.filter((entry) => !samePoint(item, entry)))}>×</button>
                   </div>
@@ -222,9 +226,9 @@ export default function LocationPicker({ place, onSelect, language }: Props) {
               </>
             )}
             {!saved.some((item) => samePoint(item, place)) && (
-              <button className={styles.save} type="button" onClick={() => updateSaved([...saved, place])}>
+              <button className={styles.save} type="button" onClick={() => updateSaved([...saved, { ...place, name: label.name }])}>
                 <strong>＋ {text.save}</strong>
-                <span>{place.name}</span>
+                <span>{label.name} · {label.detail}</span>
               </button>
             )}
             <a className={styles.credit} href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">
@@ -240,6 +244,8 @@ export default function LocationPicker({ place, onSelect, language }: Props) {
 function MapSelection({ place, language, onSelect, onBack }: Props & { onBack: () => void }) {
   const text = labels[language];
   const [point, setPoint] = useState<Place | null>();
+  const district = useDistrict(point, 300);
+  const label = point && placeLabel(point, district, language);
   const [failed, setFailed] = useState(false);
   const pick = useCallback((lat: number, lon: number) => setPoint(pointPlace(lat, lon)), []);
   return (
@@ -250,7 +256,13 @@ function MapSelection({ place, language, onSelect, onBack }: Props & { onBack: (
           onTileError={() => setFailed(true)}
           onPick={pick} />
       </div>
-      <p role="status">{point === undefined ? text.loading : point?.name ?? text.outside}</p>
+      <div role="status" className={styles.pinLabel}>
+        {point && label ? <>
+          <strong>{label.name}</strong>
+          <span>{label.detail}</span>
+          <small>{coordinates(point)}</small>
+        </> : point === undefined ? text.loading : text.outside}
+      </div>
       {failed && <p className={styles.status}>{text.tileError}</p>}
       <div className={styles.actions}>
         <button type="button" onClick={onBack}>{text.back}</button>
