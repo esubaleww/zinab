@@ -39,6 +39,7 @@ header { min-height: 88px; border-bottom: 1px solid #ffffff38; }
 .wordmark { gap: 10px; letter-spacing: -.065em; font-size: 1.92rem; font-weight: 720; }
 .wordmark span, .ask-input button, .mic-icon { flex-shrink: 0; height: 42px; width: 42px; justify-content: center; border-radius: 50%; background: var(--leaf); color: var(--ink); }
 nav { gap: 36px; font-size: .95rem; font-weight: 550; }
+nav svg { display: none; }
 nav a:hover, .update button:hover { color: var(--leaf); }
 .settings { gap: 20px; min-width: 0; }
 .language { gap: 6px; font-size: .9rem; font-weight: 580; }
@@ -130,7 +131,27 @@ footer p { margin-top: 8px; }
   .day-date { font-size: .87rem; gap: 6px; }
 }
 @media (max-width: 850px) {
-  nav { display: none; }
+  header { display: grid; grid-template-columns: auto minmax(0,1fr); padding-top: 12px; }
+  .settings { grid-area: 1 / 2; justify-content: flex-end; }
+  nav {
+    grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(3, auto);
+    gap: 0;
+    border-top: 1px solid #ffffff38;
+    font-size: clamp(.84rem, 3.6vw, .95rem);
+  }
+  nav a {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 46px;
+    text-align: center;
+    border-radius: 8px;
+  }
+  nav svg { display: block; flex-shrink: 0; color: var(--leaf); }
+  nav a:active { background: #ffffff20; }
   .top-grid { grid-template-columns: minmax(0,1fr); padding: 38px 0; gap: 22px; }
   .fields { object-position: center top; }
   .metrics { max-width: 540px; }
@@ -185,6 +206,7 @@ footer p { margin-top: 8px; }
   .totals dd { font-size: 1.25rem; }
 }
 @media (max-width: 374px) {
+  nav svg { display: none; }
   .wordmark span { display: none; }
   .settings > button { max-width: 35vw; padding-inline: 7px; gap: 3px; }
 }

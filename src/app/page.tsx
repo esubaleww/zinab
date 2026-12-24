@@ -58,10 +58,10 @@ export default function Home() {
             <a className="wordmark" href="#overview">
               <span><Icon name="leaf" size={24}/></span>zinab
             </a>
-            <nav>
-              <a href="#crop-guide">{t("My crop","ሰብሌ","Midhaan koo")}</a>
-              <a href="#forecast">{t("Forecast","ትንበያ","Tilmaama")}</a>
-              <a href="#soil">{t("Soil","አፈር","Biyyee")}</a>
+            <nav aria-label={t("Field information","የእርሻ መረጃ","Odeeffannoo qonnaa")}>
+              <a href="#crop-guide"><Icon name="leaf" size={17}/>{t("My crop","ሰብሌ","Midhaan koo")}</a>
+              <a href="#forecast"><Icon name="cloud" size={17}/>{t("Forecast","ትንበያ","Tilmaama")}</a>
+              <a href="#soil"><Icon name="droplet" size={17}/>{t("Soil","አፈር","Biyyee")}</a>
             </nav>
             <div className="settings">
               <LocationPicker place={place} onSelect={changePlace} language={language}/>
