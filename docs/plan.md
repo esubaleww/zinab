@@ -26,6 +26,19 @@ The selected stage informs field checks and answers to “What growth stage?” 
 
 Sources for identification include the University of Minnesota guides to [maize](https://extension.umn.edu/agriculture/crop-production/corn/growth-and-development), [wheat](https://extension.umn.edu/agriculture/crop-production/small-grains/spring-wheat-growth-and-development-guide) and [barley](https://extension.umn.edu/agriculture/crop-production/small-grains/spring-barley-growth-and-development-guide), [Texas A&M on sorghum](https://mytexas.ag.tamu.edu/publications/sorghum-growth-and-development/), and [KEPHIS, teff observations on pages 97–98](https://www.kephis.go.ke/sites/default/files/2025-05/NPT%20MANUAL%20-%20ALL%20CROPS%20with%20photos-January%202025%20Edition.pdf#page=97). The guide uses physical signs only. Ethiopian variety, wording and language review is still pending.
 
+### Planting windows
+
+Enter dates from a local development agent for the selected field, season and variety. Zinab compares both endpoints with the 16-day forecast and marks matching days. The rain total covers only the dates shown under **Forecast coverage**. A missing reading in that period makes the total unavailable. Dates outside the forecast have no forecast total.
+
+Two examples show how local practice varies. Select a source under **Compare published calendars** to see its dates for the current crop. Examples never populate the date fields, trigger a recommendation or get selected by GPS.
+
+| Published example | Scope |
+| --- | --- |
+| [Mayese One agronomy report, table 12, printed page 16](https://www.amhpasidp.gov.et/uploads/Mayese%201%20diversion%20weir%20agronomy%20report.pdf#page=25) | Rain-fed Meher practices in kebeles 034 and 035, Mehal Sayent, South Wollo. The 2016 survey is historical. |
+| [Ministry of Agriculture community guide, item 6](https://www.moa.gov.et/wp-content/uploads/2024/11/202308_Flood-based-Farming-TTLM-for-Community_2-pages-compressed-1.pdf#page=51) | Flood-based farming in Aba’ala, Afar. Actual timing depends on floodwater. The example gives no dates for wheat. |
+
+Before adding more calendars, verify the source table, calendar system, crop, geography, water supply and season. Review the entries and translations with local advisers.
+
 ### Field observations
 
 Early versions assigned the same risk badge to all crops using rainfall totals and dry runs. The dashboard now reports those values directly. Each crop has a different field check. The forecast cannot establish root-zone water, cultivar, drainage, irrigation access or sowing readiness.

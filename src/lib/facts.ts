@@ -31,7 +31,7 @@ export interface ComputedFacts {
   soilSandPct: number | null;
 }
 
-function precipitation(days: DailyWeather[], expectedDays: number) {
+export function precipitation(days: Pick<DailyWeather, "rainMm">[], expectedDays: number) {
   if (days.length !== expectedDays) return null;
   let total = 0;
   let longest = 0;
@@ -43,7 +43,7 @@ function precipitation(days: DailyWeather[], expectedDays: number) {
     run = rainMm < 1 ? run + 1 : 0;
     longest = Math.max(longest, run);
   }
-  return { total: Math.round(total * 10) / 10, longest };
+  return { total: Number(total.toFixed(2)), longest };
 }
 
 export function computeFacts(cond: Conditions): ComputedFacts {

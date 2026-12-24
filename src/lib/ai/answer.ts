@@ -1,10 +1,15 @@
-import type { ComputedFacts } from "../facts";
+import { precipitation, type ComputedFacts } from "../facts";
 import { translator, cropNames, type Language, type Crop } from "../language";
 import { fieldCheck } from "./crops";
 import { stageCheck, stageLabel, stageMarker, type Stage } from "../agronomy/stages";
+import { alreadySown, compareWindow, datePrompt, emptyWindow, readinessNote, windowForecast,
+  windowStatus, type PlantingWindow } from "../agronomy/window";
 import type { Intent } from "./intent";
 
-export function answerFor(intent: Intent, facts: ComputedFacts, crop: Crop, language: Language, stage: Stage | null = null) {
+export function answerFor(
+  intent: Intent, facts: ComputedFacts, crop: Crop, language: Language,
+  stage: Stage | null = null, dates: PlantingWindow = emptyWindow,
+) {
   const { topic, period, day } = intent;
   const t = translator(language);
   const missing = t("No data for that measurement.", "ለዚህ መለኪያ መረጃ የለም።", "Safartuu kanaaf odeeffannoon hin jiru.");
@@ -12,7 +17,8 @@ export function answerFor(intent: Intent, facts: ComputedFacts, crop: Crop, lang
     "ለዚያ ጊዜ መረጃ የለኝም። ስለዛሬ፣ ነገ ወይም በትንበያው ስላለ ቀን ይጠይቁ።",
     "Yeroo sanaaf ragaan hin jiru. Waa’ee har’aa, boruu ykn guyyaa tilmaamaa gaafadhaa.");
   if (period === "unsupported") return unsupported;
-  if ((topic === "planting" || topic === "growth") && intent.mentionedCrops?.some(value => value !== crop)) {
+  if ((topic === "planting" || topic === "growth" || topic === "irrigation") &&
+      intent.mentionedCrops?.some(value => value !== crop)) {
     const selected = cropNames[crop][language];
     return t(
       `The selected crop is ${selected}. Choose the crop you are asking about, then ask again.`,
@@ -41,6 +47,31 @@ export function answerFor(intent: Intent, facts: ComputedFacts, crop: Crop, lang
   if (!row) return unsupported;
   const label = day === 0 ? t("Today", "ዛሬ", "Har’a") : day === 1 ? t("Tomorrow", "ነገ", "Boru") : "";
   const when = [label, row.date].filter(Boolean).join(" · ");
+  if (topic === "planting") {
+    if (period === "past7") return unsupported;
+    const check = stage ? stageCheck(crop, stage, language) : fieldCheck(crop, language);
+    if (stage && stage !== "planning") return [alreadySown(language), check].join(" ");
+    const prompt = datePrompt(dates, language);
+    const range = [cropNames[crop][language], dates.start, "–", dates.end].join(" ");
+    if (period === "day") {
+      const inRange = !prompt && row.date >= dates.start && row.date <= dates.end;
+      const status = prompt || (inRange
+        ? t("Within your dates.", "በመረጡት ጊዜ ውስጥ ነው።", "Guyyoota filattan keessa jira.")
+        : t("Outside your dates.", "ከመረጡት ጊዜ ውጭ ነው።", "Guyyoota filattan keessaa ala jira."));
+      const rain = precipitation([row], 1)?.total;
+      const amount = rain == null ? missing : t(`${rain} mm of precipitation forecast.`,
+        `${rain} ሚ.ሜ ዝናብ ይጠበቃል።`, `Roobni ${rain} mm ni eegama.`);
+      return [!prompt && range, when, status, (inRange || prompt) && amount,
+        check, readinessNote(language)].filter(Boolean).join(" ");
+    }
+    if (prompt) return [prompt, check, readinessNote(language)].join(" ");
+    const forecast = compareWindow(dates, daily.slice(0, period === "next7" ? 7 : 16));
+    if (!forecast) return unsupported;
+    const heading = period === "next7" ? t("Next 7 days", "የሚቀጥሉት 7 ቀናት", "Guyyoota 7 dhufan") :
+      t("Next 16 days", "የሚቀጥሉት 16 ቀናት", "Guyyoota 16 dhufan");
+    return [range, windowStatus(forecast.status, language), heading, windowForecast(forecast, language),
+      check, readinessNote(language)].join(" · ");
+  }
   if (topic === "soil") {
     if (period !== "day" || day !== 0) return unsupported;
     const moisture = facts.todaySoilMoisturePct;
@@ -79,8 +110,7 @@ export function answerFor(intent: Intent, facts: ComputedFacts, crop: Crop, lang
     const week = daily.slice(0, 7);
     const total = period === "past7" ? facts.rain7DaysMm :
       period === "next16" ? facts.rainNext16Mm :
-      week.length === 7 && week.every(d => d.rainMm != null)
-        ? Number(week.reduce((sum, d) => sum + (d.rainMm ?? 0), 0).toFixed(1)) : null;
+      precipitation(week, 7)?.total ?? null;
     const heading = period === "past7" ? t("Previous 7 days", "ያለፉት 7 ቀናት", "Guyyoota 7 darban") :
       period === "next7" ? t("Next 7 days", "የሚቀጥሉት 7 ቀናት", "Guyyoota 7 dhufan") :
       t("Next 16 days", "የሚቀጥሉት 16 ቀናት", "Guyyoota 16 dhufan");
@@ -102,7 +132,7 @@ export function answerFor(intent: Intent, facts: ComputedFacts, crop: Crop, lang
       if (row.tMax == null && row.tMin == null) parts.push(missing);
     }
   }
-  if (topic === "planting") parts.push(stage ? stageCheck(crop, stage, language) : fieldCheck(crop, language),
+  if (topic === "irrigation") parts.push(stage ? stageCheck(crop, stage, language) : fieldCheck(crop, language),
     t("Confirm timing with a local development agent. A forecast alone cannot determine it.",
       "ጊዜውን ከአካባቢዎ ልማት ሠራተኛ ጋር ያረጋግጡ። ትንበያ ብቻ በቂ አይደለም።",
       "Yeroo isaa ogeessa misooma naannoo keessanii waliin mirkaneessaa. Tilmaamni qofti gahaa miti."));

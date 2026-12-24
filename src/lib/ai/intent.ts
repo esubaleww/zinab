@@ -2,7 +2,7 @@ import { cropNames, crops, weekdays, type Crop } from "../language";
 import type { Stage } from "../agronomy/stages";
 
 export const topics = [
-  "rain", "temperature", "weather", "soil", "planting", "growth", "drySpell", "nextRain", "unknown",
+  "rain", "temperature", "weather", "soil", "planting", "irrigation", "growth", "drySpell", "nextRain", "unknown",
 ] as const;
 export type Topic = (typeof topics)[number];
 
@@ -71,8 +71,9 @@ function periodOf(q: string, dates: string[]): Omit<Intent,"topic"> | null {
 // Providers can choose a topic but cannot supply a forecast, a date, or prose.
 export function localTopic(q: string): Topic {
   if (/growth stage|crop stage|what stage|stage of growth|የ?[ዕእ]ድገት ደረጃ|sadarkaa guddina/iu.test(q)) return "growth";
-  if (namedStage(q) && !/rain|temperature|irrigat|moisture|ዝናብ|እርጥበት|roob|jiidhina/iu.test(q)) return "growth";
-  if (/plant|sow|seed|irrigat|ዘር|መዝራት|ልዝራ|ተከል|መስኖ|facaas|dhaab|jallisi/i.test(q)) return "planting";
+  if (/irrigat|መስኖ|jallisi/iu.test(q)) return "irrigation";
+  if (namedStage(q) && !/rain|temperature|moisture|ዝናብ|እርጥበት|roob|jiidhina/iu.test(q)) return "growth";
+  if (/\b(?:plant|sow|seed)(?:ing|ed)?\b|ዘር|መዝራት|መዝሪያ|ልዝራ|ተከል|facaas|dhaab/iu.test(q)) return "planting";
   if (/dry (spell|run|days)|ድርቅ|ደረቅ|bona|gogaa/i.test(q)) return "drySpell";
   if (/next rain|when (will it )?rain|መቼ.*ዝናብ|ዝናብ.*መቼ|yoom.*roob|roob.*yoom/i.test(q)) return "nextRain";
   if (/soil|moisture|\bph\b|አፈር|እርጥበት|biyyee|jiidhina/i.test(q)) return "soil";
@@ -97,6 +98,6 @@ export function interpret(question: string, dates: string[], suggested?: Topic):
   if (time) return { topic, ...time, mentionedCrops, requestedStage };
   return {
     topic, day: 0, mentionedCrops, requestedStage,
-    period: topic === "drySpell" || topic === "nextRain" ? "next16" : "day",
+    period: topic === "drySpell" || topic === "nextRain" || topic === "planting" ? "next16" : "day",
   };
 }

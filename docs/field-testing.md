@@ -21,6 +21,8 @@ Let the farmer try each task before giving hints. Record each hint. Ask the farm
 | Ask about tomorrow’s rain | Compare the reply with the same forecast snapshot and the next calendar day in Ethiopia. Ask what the millimetres and percentage each mean. |
 | Repeat by voice, with permission | Check that the transcript preserves the question and day. Listen for the right language, units and numbers. Try stopping playback. If speech fails or permission is denied, try typing the same question. |
 | Ask about soil and planting | The farmer can distinguish a model estimate from a measurement taken in the field and identify what to confirm with the development agent. Switch crops and check that the guidance changes. |
+| Compare a sowing window | Enter practice dates that extend beyond the forecast. Ask which days the total covers, what a missing value means and whether a highlighted day proves the field is ready. Repeat with reversed dates, a single day and dates outside the forecast. |
+| Check the source and reset the dates | Compare the examples for wheat. The Aba’ala example has no dates and neither example changes the inputs. Changing language preserves dates. Switching field, crop or choosing a stage after sowing clears them. |
 | Try a second town | Check the new place against the forecast. The previous answer and audio must clear. Remove any saved test locations from a shared phone afterward. |
 
 Use natural wording first. For a repeatable comparison, try “Will it rain tomorrow?”, “ነገ ዝናብ ይዘንባል?” and “Boruu ni roobaa?”.

@@ -19,6 +19,8 @@ The dashboard, common questions and language selection work without AI keys. A n
 
 The **My crop** guide works independently of voice services. Compare the signs for your crop with the field and select a stage. Try “What growth stage?” or “What does flowering look like?”. Switch fields or crops to start a new observation.
 
+Before sowing, enter the Gregorian start and end dates for your variety and field under **Planting window**. Choose **See matching days** to compare those dates with the forecast. Ask “Should I plant tomorrow?” to check where tomorrow falls. The two [published examples](docs/plan.md#planting-windows) are for reference only. Confirm dates and field readiness locally.
+
 ## Optional configuration
 
 Copy [.env.example](.env.example) to `.env.local` if you need external AI services. Leave unused keys blank. Restart after changing server settings. Keep keys on the server and out of Git.

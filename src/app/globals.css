@@ -102,6 +102,8 @@ h1 em { color: var(--leaf); font-style: normal; }
 .day strong { font-weight: 650; color: var(--ink); font-size: 2rem; }
 .rain-line { gap: 5px; font-size: .9rem; font-weight: 580; color: #326d61; }
 .rain-line span { margin-left: auto; }
+.window-label { display: block; grid-column: 1 / -1; margin-top: 8px; font-size: .8rem; font-weight: 650; color: #235e3d; }
+.day:has(.window-label) { box-shadow: inset 0 -4px #367b55; }
 .caption, .placeholder, footer, .details p, .totals dt { color: var(--faint); font-size: .88rem; line-height: 1.6; }
 .caption, .placeholder { margin-top: 15px; }
 .totals { gap: 14px; margin-top: 26px; flex-wrap: wrap; }

@@ -1,14 +1,23 @@
-import { useState } from "react";
+import { windowIssue, type PlantingWindow } from "@/lib/agronomy/window";
 import { pickDayIcon, type ComputedFacts } from "@/lib/facts";
 import { translator, cropNames, forecastDate, type Crop, type Language } from "@/lib/language";
 import { fieldCheck } from "@/lib/ai/crops";
 import { stageCheck, stageLabel, type Stage } from "@/lib/agronomy/stages";
 import { Icon } from "./Icon";
 
-type Props = { facts?: ComputedFacts; crop: Crop; language: Language; loading: boolean; stage: Stage | null };
+type Props = {
+  facts?: ComputedFacts;
+  crop: Crop;
+  language: Language;
+  loading: boolean;
+  stage: Stage | null;
+  dates: PlantingWindow;
+  count: number;
+  onCount: (n: number) => void;
+};
 
-export default function FieldForecast({ facts, crop, language, loading, stage }: Props) {
-  const [count, setCount] = useState(5);
+export default function FieldForecast({ facts, crop, language, loading, stage, dates, count, onCount }: Props) {
+  const validWindow = !windowIssue(dates);
   const t = translator(language);
   const measure = (n: number | null | undefined, unit: string) => n == null ? "—" : `${Number(n.toFixed(2))}${unit}`;
   const days = facts?.daily.slice(0, count);
@@ -18,7 +27,7 @@ export default function FieldForecast({ facts, crop, language, loading, stage }:
       <div className="row forecast-title">
         <h2>{t("Field forecast","የእርሻ ትንበያ","Tilmaama qonnaa")}</h2>
         <div className="segments">
-          {[5,16].map(n => <button key={n} type="button" aria-pressed={count === n} onClick={() => setCount(n)}>
+          {[5,16].map(n => <button key={n} type="button" aria-pressed={count === n} onClick={() => onCount(n)}>
             {t(`${n} days`,`${n} ቀናት`,`Guyyaa ${n}`)}
           </button>)}
         </div>
@@ -36,6 +45,8 @@ export default function FieldForecast({ facts, crop, language, loading, stage }:
               <Icon name="droplet" size={15}/>{measure(d.rainMm," mm")}
               <span>{measure(d.rainProb,"%")}</span>
             </div>
+            {validWindow && dates.start <= d.date && d.date <= dates.end &&
+              <span className="window-label">{t("Within your dates","በመረጡት ጊዜ ውስጥ","Guyyoota filattan keessa")}</span>}
           </article>)}
         </div>
         <p className="caption">{t("Daily high and low in °C · Precipitation in mm · Peak hourly chance of rain in % · — means unavailable",
