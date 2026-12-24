@@ -19,6 +19,8 @@ The dashboard, common questions and language selection work without AI keys. A n
 
 Use **My crop**, **Forecast** or **Soil** to jump to each section on a phone. Open the location menu to pick a field on the map or use GPS. Zinab shows the mapped woreda or sub-city where available. Open **Location details** to check the pin.
 
+In **Ask Zinab**, tap a suggested question, type your own or choose **Tap to speak**. Tap again to finish within 30 seconds. **Cancel** during recording discards the clip and keeps any typed draft. Use the pencil to correct a transcript. If you had started another question, choose **Restore my draft** to get it back. **New question** returns to the panel.
+
 Choose **Listen to today’s forecast** for a local briefing with the Ethiopian calendar date, retrieval time on the Ethiopian clock, today’s high and low, rainfall today and tomorrow, peak hourly chance of rain, estimated soil moisture and a crop check. The language menu controls the interface, microphone and playback.
 
 The **My crop** guide works independently of voice services. Compare the signs for your crop with the field and select a stage. Try “What growth stage?” or “What does flowering look like?”. Switch fields or crops to start a new observation.

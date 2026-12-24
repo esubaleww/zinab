@@ -63,7 +63,7 @@ function periodOf(q: string, dates: string[]): Omit<Intent,"topic"> | null {
     const day = dates.findIndex(date => new Date(date).getUTCDay() === namedDays[0]);
     return day < 0 ? unsupported : { period: "day", day };
   }
-  if (/\d|week|month|year|monday|tuesday|wednesday|thursday|friday|saturday|sunday|\b(?:hours|days|january|february|march|april|may|june|july|august|september|october|november|december)\b|ወር|ሳምንት|torban|ji.a/iu.test(q))
+  if (/\d|week|month|year|monday|tuesday|wednesday|thursday|friday|saturday|sunday|\b(?:hours|days|january|february|march|april|may|june|july|august|september|october|november|december)\b|ወር|ሳምንት|torban|ji[’']?a/iu.test(q))
     return unsupported;
   return null;
 }
@@ -82,7 +82,7 @@ export function localTopic(q: string): Topic {
   if (temp && rain) return "weather";
   if (temp) return "temperature";
   if (rain) return "rain";
-  if (/weather|forecast|አየር|ትንበያ|haala qilleensaa|haalli qilleensaa/i.test(q)) return "weather";
+  if (/weather|forecast|አየር|ትንበያ|haala qilleensaa|haalli qilleensaa|\btilmaama\b/iu.test(q)) return "weather";
   return "unknown";
 }
 

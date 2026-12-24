@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { dailyBriefing, spokenReply } from "../src/lib/ai/briefing";
+import { briefingParagraphs, dailyBriefing, spokenReply } from "../src/lib/ai/briefing";
+import { prepareReply } from "../src/lib/ai/questions";
+import { ethiopianDay } from "../src/lib/ethiopianTime";
 import { answerFor } from "../src/lib/ai/answer";
 import { interpret } from "../src/lib/ai/intent";
 import { crops, languages } from "../src/lib/language";
@@ -37,6 +39,28 @@ test("missing values never become zero and dates in individual answers are read 
     const speech = spokenReply(tomorrow, language, fetchedAt);
     assert.match(speech, /16.*2019.*4\.5/);
     assert.doesNotMatch(speech, /2026-12|°C|\bmm\b|%/);
+  }
+});
+
+test("the panel keeps the spoken briefing intact and uses Ethiopian dates for weather replies", () => {
+  const dates = facts.daily.map(row => row.date);
+  for (const language of languages) {
+    const context = { facts, fetchedAt, place: "Bahir Dar Zuria", language, crop: "Teff", stage: null } as const;
+    const briefing = prepareReply(briefingParagraphs(context), "weather", language, fetchedAt);
+    assert.equal(briefing.paragraphs.length, 4);
+    assert.equal(briefing.spoken, spokenReply(dailyBriefing(context), language, fetchedAt));
+
+    const rain = answerFor(interpret("Rain tomorrow?", dates), facts, "Teff", language);
+    const reply = prepareReply([rain], "rain", language, fetchedAt);
+    assert.ok(reply.paragraphs[0].includes(ethiopianDay(dates[1], language)));
+    assert.match(reply.paragraphs[0], /4\.5.*55%/);
+    assert.equal(reply.spoken, spokenReply(rain, language, fetchedAt));
+
+    const plan = answerFor(interpret("Sow tomorrow?", dates), facts, "Teff", language, null,
+      { start: dates[0], end: dates[1] });
+    const planting = prepareReply([plan], "planting", language, fetchedAt);
+    assert.ok(planting.paragraphs[0].includes(dates[1]));
+    assert.doesNotMatch(planting.spoken, /2026-12/);
   }
 });
 

@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { answerFor } from "../src/lib/ai/answer";
 import { interpret } from "../src/lib/ai/intent";
+import { quickQuestions } from "../src/lib/ai/questions";
 import { crops, forecastDate, languages, type Language } from "../src/lib/language";
 import type { ComputedFacts } from "../src/lib/facts";
 import { POST } from "../src/app/api/text-ask/route";
@@ -24,6 +25,26 @@ const dates = facts.daily.map(d => d.date);
 function ask(q: string, data = facts, language: Language = "en") {
   return answerFor(interpret(q, dates), data, "Teff", language);
 }
+
+test("every quick question resolves locally to the same topic and date in all languages", () => {
+  for (const language of languages) {
+    const prompts = quickQuestions(language);
+    assert.deepEqual(prompts.map(({ text }) => {
+      const { topic, day, period } = interpret(text, dates);
+      return [topic, day, period];
+    }), [
+      ["rain", 1, "day"], ["soil", 0, "day"], ["planting", 0, "next16"], ["growth", 0, "day"],
+    ]);
+    assert.match(ask(prompts[0].text, facts, language), /2026-12-25.*12 (mm|ሚ\.ሜ)/);
+  }
+});
+
+test("Oromo questions distinguish jiraa from a month and recognize today's forecast", () => {
+  assert.match(ask("Roobni jiraa?"), /2026-12-24.*1 mm/);
+  assert.match(ask("Ji’a dhufu roobni jiraa?"), /time period/);
+  assert.match(ask("Ji'a dhufu roobni jiraa?"), /time period/);
+  assert.equal(interpret("Tilmaama har’aa", dates).topic, "weather");
+});
 
 test("identical totals with opposite tomorrow forecasts give different answers", () => {
   const question = "Will it rain tomorrow?";
