@@ -25,6 +25,7 @@
 | `src/lib/agronomy/window.ts` | Gregorian date validation, inclusive forecast overlap, status and localized wording |
 | `src/lib/agronomy/references.ts` | [Published calendars](plan.md#planting-windows) with explicit geographic and farming limits |
 | `src/lib/ai/speech.ts` | Provider routing, audio validation and playback cache |
+| `src/lib/ethiopianTime.ts` and `src/lib/ai/briefing.ts` | Ethiopian dates, local clock and spoken summaries of the active forecast |
 | `src/app/api/` | [HTTP API](api-spec.md) |
 
 ## Measurement definitions
@@ -42,6 +43,12 @@
 Missing precipitation invalidates a total and dry run for any period that includes the gap. Zero remains valid. Weather expires on a local date change or after an hour, checked every 30 seconds while visible and on return to the tab. The displayed refresh timestamp records retrieval time. Provider model runs may be older.
 
 The [Open-Meteo documentation](https://open-meteo.com/en/docs) describes daily and hourly fields. See [ISRIC data definitions](https://docs.isric.org/globaldata/soilgrids/SoilGrids_faqs_01.html) and [service availability](https://docs.isric.org/globaldata/soilgrids/SoilGrids_faqs_02.html) before planning coverage.
+
+## Local date and speech
+
+The heading and spoken dates use the [Ethiopian calendar](https://ethiopianembassy.org/ethiopian-time/). The [Ethiopian clock](https://www.ethiopia-emb.or.jp/e-front/e-profile/) counts from 12 at 06:00 and again at 18:00 EAT. The update label reads the retrieval instant in Addis Ababa with a daypart. A reading of 07:05 EAT becomes 1:05 in the morning. The forecast day still changes at local midnight. Weather keys, date inputs and the published planting examples remain Gregorian.
+
+The full briefing uses the active forecast, the mapped district or preset, and a field check for the selected crop and stage. Listening expands dates and measurement units. A voice provider may receive the district name along with the spoken text. Raw GPS coordinates are excluded from the generated briefing. Playback and recording tests use mocked providers. Check actual device playback and local phrasing before a pilot.
 
 ## Crop observations and dates
 

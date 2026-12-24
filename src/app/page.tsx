@@ -12,7 +12,8 @@ import { emptyWindow } from "@/lib/agronomy/window";
 import type { Stage } from "@/lib/agronomy/stages";
 import { useConditions } from "@/lib/hooks/useConditions";
 import { useDistrict } from "@/lib/hooks/useDistrict";
-import { forecastDate, languageNames, languages, translator, type Language, type Crop } from "@/lib/language";
+import { languageNames, languages, translator, type Language, type Crop } from "@/lib/language";
+import { ethiopianClock, ethiopianDay } from "@/lib/ethiopianTime";
 import { DEFAULT_PRESET } from "@/lib/presets";
 import { coordinates, placeLabel, samePoint, type Place } from "@/lib/places";
 
@@ -47,8 +48,6 @@ export default function Home() {
   const { snapshot, loading, error, refresh } = useConditions(place.lat, place.lon);
   const facts = snapshot?.facts;
   const active = `${place.lat}/${place.lon}/${snapshot?.fetchedAt}/${crop}/${language}/${stage}/${dates.start}/${dates.end}`;
-  const date = snapshot && new Date(snapshot.fetchedAt);
-  const dateOptions = { timeZone: "Africa/Addis_Ababa", calendar: "gregory" };
 
   useEffect(() => { document.documentElement.lang = language; }, [language]);
 
@@ -81,7 +80,7 @@ export default function Home() {
             <section aria-busy={loading} className="overview">
               <div className="eyebrow">
                 <span className="dot"/>
-                {facts ? forecastDate(facts.daily[0].date, language) :
+                {facts ? ethiopianDay(facts.daily[0].date, language) :
                   t("Field weather","የእርሻ አየር ሁኔታ","Haala qilleensa qonnaa")}
               </div>
               <h1>{place.field && !district ? t("Your field today", "ማሳዎ ዛሬ", "Lafti keessan har’a") :
@@ -117,14 +116,17 @@ export default function Home() {
                   </div>)}
                 </dl>
                 <div className="update" role="status">
-                  {date ? <button disabled={loading} onClick={refresh}>
+                  {snapshot ? <button disabled={loading} onClick={refresh}>
                     <Icon name="refresh" size={16}/>
-                    {t("Updated","የታደሰው","Kan haarome")} {date.toLocaleTimeString(language,{...dateOptions, hour:"2-digit",minute:"2-digit",hourCycle:"h23"})} EAT
+                    <span>{t("Updated","የታደሰው","Kan haarome")} <time dateTime={snapshot.fetchedAt}>{ethiopianClock(snapshot.fetchedAt, language)}</time>
+                      {" · "}{t("Ethiopian time","የኢትዮጵያ ሰዓት","Sa’aatii Itoophiyaa")}</span>
                   </button> : t("Loading forecast…","ትንበያ በመጫን ላይ…","Tilmaama fidaa jira…")}
                 </div>
               </>}
             </section>
-            <VoiceAssistant key={active} language={language} crop={crop} onCrop={changeCrop} facts={facts} stage={stage} dates={dates}/>
+            <VoiceAssistant key={active} language={language} crop={crop} onCrop={changeCrop} facts={facts} stage={stage}
+              dates={dates} fetchedAt={snapshot?.fetchedAt} area={district?.woreda ??
+                (place.field || place.displayName ? t("your field", "ማሳዎ", "lafa keessanii") : place.name)}/>
           </div>
         </div>
       </div>
