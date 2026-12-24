@@ -1,6 +1,7 @@
 import { fetchForecast } from "../connectors/openMeteo";
 import { getCachedSoil } from "../connectors/soilCache";
-import type { Conditions, SoilProfile } from "../types";
+import { ethiopiaDate, FORECAST_DAYS, HISTORY_DAYS } from "../facts";
+import type { Conditions, DailyWeather, SoilProfile } from "../types";
 
 const EMPTY_SOIL: SoilProfile = {
   ph: null,
@@ -9,50 +10,45 @@ const EMPTY_SOIL: SoilProfile = {
   organicCarbon: null,
 };
 
-export async function getConditions(
-  lat: number,
-  lon: number,
-): Promise<Conditions> {
-  const t0 = performance.now();
-  console.log("[conditions] fetching...");
-
-  const all = await fetchForecast(lat, lon);
-  console.log(
-    "[conditions] forecast done in",
-    Math.round(performance.now() - t0),
-    "ms",
-  );
-
-  const today = new Date().toISOString().slice(0, 10);
-  const past = all.filter((d) => d.date < today);
-  const forecast = all.filter((d) => d.date >= today);
-
-  let soil: SoilProfile = EMPTY_SOIL;
-  try {
-    soil = await Promise.race([
-      getCachedSoil(lat, lon),
-      new Promise<SoilProfile>((_, reject) =>
-        setTimeout(() => reject(new Error("soil timeout")), 25000),
-      ),
-    ]);
-    console.log("[conditions] soil done");
-  } catch (e) {
-    console.warn("[conditions] soil skipped:", e);
+export async function getConditions(lat: number, lon: number): Promise<Conditions> {
+  if (!Number.isFinite(lat) || !Number.isFinite(lon) ||
+      Math.abs(lat) > 90 || Math.abs(lon) > 180) {
+    throw new Error("Invalid coordinates");
   }
+  const [weather, soil] = await Promise.all([
+    fetchForecast(lat, lon),
+    getCachedSoil(lat, lon).catch(() => EMPTY_SOIL),
+  ]);
 
-  console.log("[conditions] final:", {
-    pastCount: past.length,
-    forecastCount: forecast.length,
-    soilOk: soil !== EMPTY_SOIL,
-    totalMs: Math.round(performance.now() - t0),
-  });
+  const now = new Date();
+  const fetchedAt = now.toISOString();
+  const today = Date.parse(ethiopiaDate(now));
+  const byDate = new Map(weather.map(day => [day.date, day]));
 
-  return {
-    lat,
-    lon,
-    past,
-    forecast,
-    soil,
-    fetchedAt: new Date().toISOString(),
+  // Index by local date. A skipped day must never shift tomorrow's forecast.
+  const dayAt = (offset: number): DailyWeather => {
+    const date = new Date(today + offset * 86_400_000).toISOString().slice(0, 10);
+    const day = byDate.get(date);
+    const isForecast = offset >= 0;
+    return day ? { ...day, isForecast } : {
+      date,
+      rainMm: null,
+      rainProb: null,
+      tMax: null,
+      tMin: null,
+      et0: null,
+      soilMoisture: null,
+      isForecast,
+      fetchedAt,
+    };
   };
+
+  const past = Array.from({ length: HISTORY_DAYS }, (_, i) => dayAt(i - HISTORY_DAYS));
+  const forecast = Array.from({ length: FORECAST_DAYS }, (_, i) => dayAt(i));
+  const hasWeather = forecast.some(day =>
+    day.rainMm != null || day.rainProb != null || day.tMax != null || day.tMin != null,
+  );
+  if (!hasWeather) throw new Error("No usable forecast for these dates");
+
+  return { lat, lon, past, forecast, soil, fetchedAt };
 }
