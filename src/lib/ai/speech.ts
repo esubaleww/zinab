@@ -5,6 +5,7 @@ import type { Language } from "@/lib/language";
 const MAX_CACHE_BYTES = 8 * 1024 * 1024;
 const CACHE_MS = 10 * 60_000;
 const clips = new Map<string, { audio: Blob; expires: number }>();
+const geminiLocale = { am: "am-ET", en: "en-US" } as const;
 
 function geminiKeys() {
   return [...new Set([process.env.GEMINI_API_KEY_1, process.env.GEMINI_API_KEY_2])]
@@ -62,7 +63,7 @@ export async function transcribe(
       store: false,
       input: [{ type: "audio", mime_type: mime, data }],
       generation_config: {
-        transcription_config: { language_codes: [language === "am" ? "am-ET" : "en-US"] },
+        transcription_config: { language_codes: [geminiLocale[language]] },
       },
     }, { signal });
     return result.output_text?.trim() ?? "";
@@ -86,7 +87,7 @@ async function synthesize(text: string, language: Language, signal: AbortSignal)
       store: false,
       input: [{ type: "text", text }],
       response_format: { type: "audio", mime_type: "audio/wav" },
-      generation_config: { speech_config: [{ voice: "Kore" }] },
+      generation_config: { speech_config: [{ voice: "Kore", language: geminiLocale[language] }] },
     }, { signal });
     const data = result.output_audio?.data;
     if (!data) throw new Error("Empty audio");
