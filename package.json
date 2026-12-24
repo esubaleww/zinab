@@ -17,11 +17,10 @@
     "addisai": "^0.5.0",
     "groq-sdk": "^1.6.0",
     "leaflet": "^1.9.4",
-    "next": "16.4.1",
+    "next": "16.4.6",
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-leaflet": "^5.0.0",
-    "recharts": "^3.10.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
@@ -31,9 +30,14 @@
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
-    "eslint-config-next": "16.4.1",
+    "eslint-config-next": "16.4.6",
     "tailwindcss": "^4",
     "tsx": "^4.23.16",
     "typescript": "^5"
+  },
+  "overrides": {
+    "addisai": {
+      "ws": "^8.22.3"
+    }
   }
 }
