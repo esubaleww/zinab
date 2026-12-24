@@ -1,0 +1,88 @@
+import type { ComputedFacts } from "../facts";
+import { translator, type Language, type Crop } from "../language";
+import { fieldCheck } from "./crops";
+import type { Intent } from "./intent";
+
+export function answerFor(intent: Intent, facts: ComputedFacts, crop: Crop, language: Language) {
+  const { topic, period, day } = intent;
+  const t = translator(language);
+  const missing = t("No data for that measurement.", "ለዚህ መለኪያ መረጃ የለም።", "Safartuu kanaaf odeeffannoon hin jiru.");
+  const unsupported = t("I can’t check that time period. Try today, tomorrow or a forecast date.",
+    "ለዚያ ጊዜ መረጃ የለኝም። ስለዛሬ፣ ነገ ወይም በትንበያው ስላለ ቀን ይጠይቁ።",
+    "Yeroo sanaaf ragaan hin jiru. Waa’ee har’aa, boruu ykn guyyaa tilmaamaa gaafadhaa.");
+  if (period === "unsupported") return unsupported;
+  if (topic === "unknown") return t("I can help with rain, temperature, soil or planting. Try asking about tomorrow’s rain.",
+    "ስለ ዝናብ፣ ሙቀት፣ አፈር ወይም ዘር ይጠይቁ።", "Waa’ee roobaa, ho’aa, biyyee ykn facaasa gaafadhaa.");
+
+  const { daily } = facts;
+  const row = daily[day];
+  if (!row) return unsupported;
+  const label = day === 0 ? t("Today", "ዛሬ", "Har’a") : day === 1 ? t("Tomorrow", "ነገ", "Boru") : "";
+  const when = [label, row.date].filter(Boolean).join(" · ");
+  if (topic === "soil") {
+    if (period !== "day" || day !== 0) return unsupported;
+    const moisture = facts.todaySoilMoisturePct;
+    const ph = facts.soilPh;
+    return [
+      moisture == null ? t("Moisture unavailable.", "የእርጥበት መረጃ የለም።", "Ragaan jiidhinaa hin jiru.") :
+        t(`Estimated soil moisture today at 3–9 cm is ${moisture}% by volume.`,
+          `ዛሬ ከ3–9 ሴ.ሜ ጥልቀት የአፈር እርጥበት በመጠን ${moisture}% ይገመታል።`,
+          `Jiidhinni biyyee har’aa gad fageenya 3–9 cm irratti qabee dhaan ${moisture}% tilmaamama.`),
+      ph == null ? t("Soil pH unavailable.", "የአፈር pH መረጃ የለም።", "Ragaan pH biyyee hin jiru.") :
+        t(`Estimated topsoil pH is ${ph}.`, `የላይኛው አፈር pH ${ph} ይገመታል።`, `pH biyyee gubbaa ${ph} tilmaamama.`),
+    ].join(" ");
+  }
+  if (topic === "nextRain" || topic === "drySpell") {
+    if (period !== "next16" && period !== "next7") return unsupported;
+    const window = daily.slice(0, period === "next7" ? 7 : 16);
+    if (topic === "nextRain") {
+      for (const date of window) {
+        if (date.rainMm == null) return missing;
+        if (date.rainMm > 0) return t(
+          `The first forecast rain is ${date.rainMm} mm on ${date.date}.`,
+          `የመጀመሪያው የዝናብ ትንበያ ${date.date} ላይ ${date.rainMm} ሚ.ሜ ነው።`,
+          `Roobni jalqabaa guyyaa ${date.date} irratti ${date.rainMm} mm ta’a jedhamee tilmaamama.`);
+      }
+      return t("No rain forecast in this period.", "በዚህ ጊዜ ዝናብ አይጠበቅም።", "Yeroo kana keessa roobni hin eegamu.");
+    }
+    if (period !== "next16") return unsupported;
+    const n = facts.longestDryRunDays;
+    return n == null ? missing : t(`Over the next 16 days, the longest stretch below 1 mm per day is ${n} days.`,
+      `በሚቀጥሉት 16 ቀናት ከ1 ሚ.ሜ በታች ዝናብ የሚጠበቅባቸው ረጅሙ ተከታታይ ቀናት ብዛት ${n} ነው።`,
+      `Guyyoota 16 dhufanitti roobni guyyaatti 1 mm gadi ta’ee kan turu yeroo dheeraan guyyoota ${n}.`);
+  }
+  const parts: string[] = [];
+  if (period !== "day") {
+    if (topic === "temperature") return unsupported;
+    const week = daily.slice(0, 7);
+    const total = period === "past7" ? facts.rain7DaysMm :
+      period === "next16" ? facts.rainNext16Mm :
+      week.length === 7 && week.every(d => d.rainMm != null)
+        ? Number(week.reduce((sum, d) => sum + (d.rainMm ?? 0), 0).toFixed(1)) : null;
+    const heading = period === "past7" ? t("Previous 7 days", "ያለፉት 7 ቀናት", "Guyyoota 7 darban") :
+      period === "next7" ? t("Next 7 days", "የሚቀጥሉት 7 ቀናት", "Guyyoota 7 dhufan") :
+      t("Next 16 days", "የሚቀጥሉት 16 ቀናት", "Guyyoota 16 dhufan");
+    parts.push(heading + " · " + (total == null ? missing :
+      t(`${total} mm of precipitation.`, `${total} ሚ.ሜ ዝናብ።`, `Rooba ${total} mm.`)));
+  } else {
+    parts.push(when + " ·");
+    if (topic !== "temperature") {
+      if (row.rainMm != null) parts.push(t(
+        `${row.rainMm} mm of precipitation forecast.`, `${row.rainMm} ሚ.ሜ ዝናብ ይጠበቃል።`, `Roobni ${row.rainMm} mm ni eegama.`));
+      else parts.push(t("Rainfall amount unavailable.", "የዝናብ መጠን አይታወቅም።", "Hangi roobaa hin beekamu."));
+      if (row.rainProb != null) parts.push(t(`Peak hourly chance of rain is ${row.rainProb}%.`,
+        `ከፍተኛው የአንድ ሰዓት የዝናብ ዕድል ${row.rainProb}% ነው።`,
+        `Carraan roobaa sa’aatii tokko keessatti ol’aanaan ${row.rainProb}%.`));
+    }
+    if (topic === "temperature" || topic === "weather") {
+      if (row.tMax != null) parts.push(t(`High ${row.tMax}°C.`, `ከፍተኛ ${row.tMax}°C።`, `Ol’aanaa ${row.tMax}°C.`));
+      if (row.tMin != null) parts.push(t(`Low ${row.tMin}°C.`, `ዝቅተኛ ${row.tMin}°C።`, `Gadi aanaa ${row.tMin}°C.`));
+      if (row.tMax == null && row.tMin == null) parts.push(missing);
+    }
+  }
+  if (topic === "planting") parts.push(fieldCheck(crop, language),
+    t("Confirm timing with a local development agent. A forecast alone cannot determine it.",
+      "ጊዜውን ከአካባቢዎ ልማት ሠራተኛ ጋር ያረጋግጡ። ትንበያ ብቻ በቂ አይደለም።",
+      "Yeroo isaa ogeessa misooma naannoo keessanii waliin mirkaneessaa. Tilmaamni qofti gahaa miti."));
+  return parts.join(" ");
+}
