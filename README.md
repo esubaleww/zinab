@@ -17,6 +17,8 @@ Open [localhost:3000](http://localhost:3000). Start with Bahir Dar, ask “Will 
 
 The dashboard, common questions and language selection work without AI keys. A network connection is required to load new weather data. Search, map tiles, soil data, voice and additional question recognition depend on their respective providers.
 
+The **My crop** guide works independently of voice services. Compare the signs for your crop with the field and select a stage. Try “What growth stage?” or “What does flowering look like?”. Switch fields or crops to start a new observation.
+
 ## Optional configuration
 
 Copy [.env.example](.env.example) to `.env.local` if you need external AI services. Leave unused keys blank. Restart after changing server settings. Keep keys on the server and out of Git.
@@ -48,7 +50,7 @@ The automated tests use fixtures and mocked services. Use the [field checklist](
 - [Architecture and data quality](docs/architecture.md)
 - [HTTP API and migration notes](docs/api-spec.md)
 - [Pilot checklist](docs/field-testing.md)
-- [Contribution workflow](CONTRIBUTING.md)
+- [Guide for future contributors](CONTRIBUTING.md)
 
 ## Sources and limits
 

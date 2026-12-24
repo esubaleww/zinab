@@ -25,7 +25,7 @@ Let the farmer try each task before giving hints. Record each hint. Ask the farm
 
 Use natural wording first. For a repeatable comparison, try “Will it rain tomorrow?”, “ነገ ዝናብ ይዘንባል?” and “Boruu ni roobaa?”.
 
-## 3. Rehearse failures with the test team
+## 3. Rehearse failures before the pilot
 
 - [ ] On a slow connection, switch from the first town to the second before the first request returns. Repeat during voice playback and while waiting for a reply. Block the second request. Verify that the first town’s numbers never appear under the second town’s name.
 - [ ] Disconnect after loading a forecast. Change towns, then reconnect and retry. Check that the failure is visible and recovery shows the selected place. Record a cold offline launch separately.

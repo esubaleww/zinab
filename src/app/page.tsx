@@ -6,19 +6,30 @@ import { Icon } from "@/components/Icon";
 import LocationPicker from "@/components/LocationPicker";
 import VoiceAssistant from "@/components/VoiceAssistant";
 import FieldForecast from "@/components/FieldForecast";
+import CropGuide from "@/components/CropGuide";
+import type { Stage } from "@/lib/agronomy/stages";
 import { useConditions } from "@/lib/hooks/useConditions";
 import { forecastDate, languageNames, languages, translator, type Language, type Crop } from "@/lib/language";
 import { DEFAULT_PRESET } from "@/lib/presets";
-import type { Place } from "@/lib/places";
+import { samePoint, type Place } from "@/lib/places";
 
 export default function Home() {
   const [language, setLanguage] = useState<Language>("en");
   const [place, setPlace] = useState<Place>(DEFAULT_PRESET);
   const [crop, setCrop] = useState<Crop>("Teff");
+  const [stage, setStage] = useState<Stage | null>(null);
+  function changePlace(next: Place) {
+    if (!samePoint(place, next)) setStage(null);
+    setPlace(next);
+  }
+  function changeCrop(next: Crop) {
+    if (next !== crop) setStage(null);
+    setCrop(next);
+  }
   const t = translator(language);
   const { snapshot, loading, error, refresh } = useConditions(place.lat, place.lon);
   const facts = snapshot?.facts;
-  const active = `${place.lat}/${place.lon}/${snapshot?.fetchedAt}/${crop}/${language}`;
+  const active = `${place.lat}/${place.lon}/${snapshot?.fetchedAt}/${crop}/${language}/${stage}`;
   const date = snapshot && new Date(snapshot.fetchedAt);
   const dateOptions = { timeZone: "Africa/Addis_Ababa", calendar: "gregory" };
 
@@ -34,12 +45,12 @@ export default function Home() {
               <span><Icon name="leaf" size={24}/></span>zinab
             </a>
             <nav>
-              <a href="#ask">{t("Ask Zinab","ዝናብን ይጠይቁ","Zinab gaafadhu")}</a>
+              <a href="#crop-guide">{t("My crop","ሰብሌ","Midhaan koo")}</a>
               <a href="#forecast">{t("Forecast","ትንበያ","Tilmaama")}</a>
               <a href="#soil">{t("Soil","አፈር","Biyyee")}</a>
             </nav>
             <div className="settings">
-              <LocationPicker place={place} onSelect={setPlace} language={language}/>
+              <LocationPicker place={place} onSelect={changePlace} language={language}/>
               <label className="language">
                 <Icon name="globe" size={18}/>
                 <select value={language} aria-label="Language · ቋንቋ · Afaan"
@@ -84,12 +95,13 @@ export default function Home() {
                 </div>
               </>}
             </section>
-            <VoiceAssistant key={active} language={language} crop={crop} onCrop={setCrop} facts={facts}/>
+            <VoiceAssistant key={active} language={language} crop={crop} onCrop={changeCrop} facts={facts} stage={stage}/>
           </div>
         </div>
       </div>
       <div className="frame">
-        <FieldForecast language={language} facts={facts} crop={crop} loading={loading}/>
+        <CropGuide language={language} crop={crop} onCrop={changeCrop} stage={stage} onStage={setStage}/>
+        <FieldForecast language={language} facts={facts} crop={crop} loading={loading} stage={stage}/>
         <footer>
           <div className="source">{t("Data from","የመረጃ ምንጭ","Madda ragaa")} <a href="https://open-meteo.com/">Open-Meteo</a> · <a href="https://www.isric.org/explore/soilgrids">ISRIC SoilGrids</a> · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a></div>
           <details><summary>{t("Privacy & data","ግላዊነትና መረጃ","Iccitii fi ragaa")}</summary>

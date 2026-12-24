@@ -1,0 +1,53 @@
+.guide { padding-top: 38px; }
+.guide h2 { font-size: clamp(1.55rem, 3vw, 2.15rem); text-wrap: balance; }
+.help { color: var(--faint); margin-top: 8px; font-size: .97rem; }
+.stages { display: grid; grid-template-columns: repeat(6,minmax(0,1fr)); gap: 10px; margin-top: 20px; }
+.choice {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  font-size: .94rem;
+  font-weight: 630;
+  cursor: pointer;
+  text-align: center;
+  padding: 17px 8px 13px;
+  border-radius: 18px;
+  position: relative;
+  border: 1px solid var(--line);
+  background: white;
+  overflow-wrap: anywhere;
+}
+.choice input { position: absolute; top: 11px; right: 12px; accent-color: var(--ink); width: 16px; height: 16px; cursor: pointer; }
+.choice:has(:focus-visible) { outline: 3px solid #6aafe7; outline-offset: 3px; }
+.choice:hover { border-color: #81a585; }
+.choice:has(:checked) { border-color: #366a4b; background: #e7f2cd; box-shadow: inset 0 0 0 1px #366a4b; }
+.summary {
+  margin-top: 14px;
+  padding: 22px 26px;
+  border-radius: 18px;
+  background: var(--ink);
+  color: white;
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  gap: 24px;
+  align-items: start;
+}
+.summary strong { display: block; color: var(--leaf); font-weight: 650; letter-spacing: -.01em; margin-bottom: 5px; }
+.summary p { line-height: 1.5; font-size: .96rem; }
+.summary button { min-height: 40px; padding: 7px 12px; border: 1px solid #ffffff80; border-radius: 28px; font-size: .86rem; }
+.summary button:hover { background: #ffffff20; }
+@media (max-width: 890px) {
+  .stages { grid-template-columns: repeat(3,minmax(0,1fr)); }
+  .summary { grid-template-columns: 1fr; justify-items: start; gap: 16px; }
+}
+@media (max-width: 560px) {
+  .guide { padding-top: 28px; }
+  .guide h2 { font-size: 1.35rem; }
+  .guide > div:first-child { flex-wrap: wrap; }
+  .stages { gap: 7px; margin-top: 14px; }
+  .choice { padding: 18px 4px 10px; gap: 4px; font-size: .81rem; border-radius: 14px; }
+  .choice input { top: 7px; right: 7px; width: 14px; height: 14px; }
+  .choice svg { width: 45px; height: 40px; }
+  .summary { padding: 18px; }
+}

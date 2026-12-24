@@ -20,6 +20,7 @@
 | `src/lib/facts.ts` | Measurements, complete-period totals and dry runs |
 | `src/lib/ai/intent.ts` and `answer.ts` | Question interpretation and dated answer rendering |
 | `src/lib/ai/crops.ts` | Crop-specific observations for discussion |
+| `src/lib/agronomy/stages.ts` | Localized signs and field checks for the selected crop and observed stage |
 | `src/lib/ai/speech.ts` | Provider routing, audio validation and playback cache |
 | `src/app/api/` | [HTTP API](api-spec.md) |
 

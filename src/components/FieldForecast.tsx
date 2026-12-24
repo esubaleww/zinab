@@ -2,11 +2,12 @@ import { useState } from "react";
 import { pickDayIcon, type ComputedFacts } from "@/lib/facts";
 import { translator, cropNames, forecastDate, type Crop, type Language } from "@/lib/language";
 import { fieldCheck } from "@/lib/ai/crops";
+import { stageCheck, stageLabel, type Stage } from "@/lib/agronomy/stages";
 import { Icon } from "./Icon";
 
-type Props = { facts?: ComputedFacts; crop: Crop; language: Language; loading: boolean };
+type Props = { facts?: ComputedFacts; crop: Crop; language: Language; loading: boolean; stage: Stage | null };
 
-export default function FieldForecast({ facts, crop, language, loading }: Props) {
+export default function FieldForecast({ facts, crop, language, loading, stage }: Props) {
   const [count, setCount] = useState(5);
   const t = translator(language);
   const measure = (n: number | null | undefined, unit: string) => n == null ? "—" : `${Number(n.toFixed(2))}${unit}`;
@@ -64,12 +65,12 @@ export default function FieldForecast({ facts, crop, language, loading }: Props)
           "Jiidhinni qabee bishaanii gad fageenya 3–9 cm irratti sa’aatii 15:00 EAT tilmaamame. SoilGrids 5 cm isa gubbaa ilaala. — ragaan hin jiru.")}</p>
       </section>
       <section className="crop-check">
-        <h2><Icon name="leaf" size={24}/>{cropNames[crop][language]} · {t("Field check","የእርሻ ምርመራ","Sakatta’a lafa qonnaa")}</h2>
-        <p>{fieldCheck(crop,language)}</p>
+        <h2><Icon name="leaf" size={24}/>{cropNames[crop][language]} · {stage ? stageLabel(stage,language) : t("Field check","የእርሻ ምርመራ","Sakatta’a lafa qonnaa")}</h2>
+        <p>{stage ? stageCheck(crop,stage,language) : fieldCheck(crop,language)}</p>
         <p>{t("Confirm planting and irrigation decisions with a local development agent who knows your variety and field.",
           "የዘርና የመስኖ ውሳኔዎችን ከአካባቢዎ ልማት ሠራተኛ ጋር ያረጋግጡ።",
           "Murtii facaasa fi jallisii ogeessa misooma naannoo keessanii waliin mirkaneessaa.")}</p>
-        <a className="action" href="#ask">{t("Change crop","ሰብል ቀይር","Midhaan jijjiiri")}<Icon name="arrow" size={17}/></a>
+        <a className="action" href="#crop-guide">{t("Change crop or stage","ሰብል ወይም ደረጃ ቀይር","Midhaan ykn sadarkaa jijjiiri")}<Icon name="arrow" size={17}/></a>
       </section>
     </div>
   </>;

@@ -5,6 +5,7 @@ import { interpret } from "../src/lib/ai/intent";
 import { crops, forecastDate, languages, type Language } from "../src/lib/language";
 import type { ComputedFacts } from "../src/lib/facts";
 import { POST } from "../src/app/api/text-ask/route";
+import { stageCheck, stageMarker } from "../src/lib/agronomy/stages";
 
 function forecast(tomorrow: number | null): ComputedFacts {
   const daily = Array.from({length:16}, (_, i) => ({
@@ -72,6 +73,21 @@ test("a named crop cannot silently receive another crop's field check", () => {
   assert.match(ask("Should I plant teff?"), /seedbed/);
   assert.match(ask("በቆሎ ልዝራ?", facts, "am"), /ጤፍ/);
   assert.match(ask("Garbuu nan facaasa?", facts, "om"), /Xaafii/);
+});
+
+test("growth questions use field observations and never project a future stage", () => {
+  const intent = interpret("What stage is my maize at?", dates);
+  assert.match(answerFor(intent, facts, "Maize", "en"), /Select a growth stage/);
+  assert.match(answerFor(intent, facts, "Wheat", "en"), /selected crop is Wheat/);
+  assert.match(ask("What growth stage tomorrow?"), /time period/);
+  assert.ok(ask("What does flowering look like?").includes(stageMarker("Teff", "flowering", "en")));
+  for (const [language, question] of [["en","Growth stage?"], ["om","Sadarkaa guddinaa?"], ["am","የዕድገት ደረጃ?"]] as const) {
+    for (const crop of crops) {
+      const reply = answerFor(interpret(question, dates), facts, crop, language, "grainFill");
+      assert.ok(reply.includes(stageMarker(crop, "grainFill", language)));
+      assert.ok(reply.includes(stageCheck(crop, "grainFill", language)));
+    }
+  }
 });
 
 test("text API accepts only questions, never client-provided facts", async () => {

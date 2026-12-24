@@ -1,4 +1,6 @@
-# Contributing to Zinab
+# Guide for future contributors
+
+Use a pull request to describe each change and the checks you ran.
 
 ## Start a change
 

@@ -1,9 +1,10 @@
 import type { ComputedFacts } from "../facts";
 import { translator, cropNames, type Language, type Crop } from "../language";
 import { fieldCheck } from "./crops";
+import { stageCheck, stageLabel, stageMarker, type Stage } from "../agronomy/stages";
 import type { Intent } from "./intent";
 
-export function answerFor(intent: Intent, facts: ComputedFacts, crop: Crop, language: Language) {
+export function answerFor(intent: Intent, facts: ComputedFacts, crop: Crop, language: Language, stage: Stage | null = null) {
   const { topic, period, day } = intent;
   const t = translator(language);
   const missing = t("No data for that measurement.", "ለዚህ መለኪያ መረጃ የለም።", "Safartuu kanaaf odeeffannoon hin jiru.");
@@ -11,13 +12,26 @@ export function answerFor(intent: Intent, facts: ComputedFacts, crop: Crop, lang
     "ለዚያ ጊዜ መረጃ የለኝም። ስለዛሬ፣ ነገ ወይም በትንበያው ስላለ ቀን ይጠይቁ።",
     "Yeroo sanaaf ragaan hin jiru. Waa’ee har’aa, boruu ykn guyyaa tilmaamaa gaafadhaa.");
   if (period === "unsupported") return unsupported;
-  if (topic === "planting" && intent.mentionedCrops?.some(value => value !== crop)) {
+  if ((topic === "planting" || topic === "growth") && intent.mentionedCrops?.some(value => value !== crop)) {
     const selected = cropNames[crop][language];
     return t(
       `The selected crop is ${selected}. Choose the crop you are asking about, then ask again.`,
       `የተመረጠው ሰብል ${selected} ነው። የሚጠይቁትን ሰብል መርጠው እንደገና ይጠይቁ።`,
       `Midhaan filatame ${selected} dha. Midhaan waa’ee isaa gaafattu filadhuutii irra deebi’ii gaafadhu.`,
     );
+  }
+  if (topic === "growth") {
+    if (period !== "day" || day !== 0) return unsupported;
+    const target = intent.requestedStage ?? stage;
+    if (!target) return t(
+      "Select a growth stage below using what you see in the field. The weather can’t tell me your crop’s stage.",
+      "በእርሻዎ ላይ የሚያዩትን የዕድገት ደረጃ ከታች ይምረጡ። ከአየር ሁኔታ ብቻ ደረጃውን ማወቅ አይቻልም።",
+      "Waan dirree irratti argitan irraa sadarkaa guddinaa armaan gadii filadhaa. Haala qilleensaa qofaan sadarkaa beekuun hin danda’amu.",
+    );
+    return [
+      cropNames[crop][language] + " · " + stageLabel(target, language) + ".",
+      stageMarker(crop, target, language), stageCheck(crop, target, language),
+    ].join(" ");
   }
   if (topic === "unknown") return t("I can help with rain, temperature, soil or planting. Try asking about tomorrow’s rain.",
     "ስለ ዝናብ፣ ሙቀት፣ አፈር ወይም ዘር ይጠይቁ።", "Waa’ee roobaa, ho’aa, biyyee ykn facaasa gaafadhaa.");
@@ -88,7 +102,7 @@ export function answerFor(intent: Intent, facts: ComputedFacts, crop: Crop, lang
       if (row.tMax == null && row.tMin == null) parts.push(missing);
     }
   }
-  if (topic === "planting") parts.push(fieldCheck(crop, language),
+  if (topic === "planting") parts.push(stage ? stageCheck(crop, stage, language) : fieldCheck(crop, language),
     t("Confirm timing with a local development agent. A forecast alone cannot determine it.",
       "ጊዜውን ከአካባቢዎ ልማት ሠራተኛ ጋር ያረጋግጡ። ትንበያ ብቻ በቂ አይደለም።",
       "Yeroo isaa ogeessa misooma naannoo keessanii waliin mirkaneessaa. Tilmaamni qofti gahaa miti."));

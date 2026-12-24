@@ -1,7 +1,8 @@
 import { cropNames, crops, weekdays, type Crop } from "../language";
+import type { Stage } from "../agronomy/stages";
 
 export const topics = [
-  "rain", "temperature", "weather", "soil", "planting", "drySpell", "nextRain", "unknown",
+  "rain", "temperature", "weather", "soil", "planting", "growth", "drySpell", "nextRain", "unknown",
 ] as const;
 export type Topic = (typeof topics)[number];
 
@@ -10,7 +11,22 @@ export type Intent = {
   period: "day" | "past7" | "next7" | "next16" | "unsupported";
   day: number;
   mentionedCrops?: Crop[];
+  requestedStage?: Stage;
 };
+
+const stageWords: [Stage, RegExp][] = [
+  ["planning", /before sowing|before planting|ከመዝራት በፊት|facaasuu dura/iu],
+  ["emergence", /emergence|seedlings?|first shoots?|ብቅለት|ቡቃያ|biqil/iu],
+  ["vegetative", /leaf growth|vegetative|tillering|የቅጠል ዕድገት|guddina baalaa/iu],
+  ["flowering", /flowering|tasseling|silking|አበባ|daraar/iu],
+  ["grainFill", /grain[ -]fill|ፍሬ መሙላት|firii guut/iu],
+  ["maturity", /maturity|ripening|መድረስ|bilchaach/iu],
+];
+
+function namedStage(q: string) {
+  const matches = stageWords.filter(([, pattern]) => pattern.test(q));
+  return matches.length === 1 ? matches[0][0] : undefined;
+}
 
 const offsets = [
   [2, /day after tomorrow|ከነገ ወዲያ|iftaan/iu],
@@ -54,6 +70,8 @@ function periodOf(q: string, dates: string[]): Omit<Intent,"topic"> | null {
 
 // Providers can choose a topic but cannot supply a forecast, a date, or prose.
 export function localTopic(q: string): Topic {
+  if (/growth stage|crop stage|what stage|stage of growth|የ?[ዕእ]ድገት ደረጃ|sadarkaa guddina/iu.test(q)) return "growth";
+  if (namedStage(q) && !/rain|temperature|irrigat|moisture|ዝናብ|እርጥበት|roob|jiidhina/iu.test(q)) return "growth";
   if (/plant|sow|seed|irrigat|ዘር|መዝራት|ልዝራ|ተከል|መስኖ|facaas|dhaab|jallisi/i.test(q)) return "planting";
   if (/dry (spell|run|days)|ድርቅ|ደረቅ|bona|gogaa/i.test(q)) return "drySpell";
   if (/next rain|when (will it )?rain|መቼ.*ዝናብ|ዝናብ.*መቼ|yoom.*roob|roob.*yoom/i.test(q)) return "nextRain";
@@ -75,9 +93,10 @@ export function interpret(question: string, dates: string[], suggested?: Topic):
   const mentionedCrops = crops.filter(crop =>
     Object.values(cropNames[crop]).some(name => q.includes(name.toLowerCase()))
   );
-  if (time) return { topic, ...time, mentionedCrops };
+  const requestedStage = topic === "growth" ? namedStage(q) : undefined;
+  if (time) return { topic, ...time, mentionedCrops, requestedStage };
   return {
-    topic, day: 0, mentionedCrops,
+    topic, day: 0, mentionedCrops, requestedStage,
     period: topic === "drySpell" || topic === "nextRain" ? "next16" : "day",
   };
 }
