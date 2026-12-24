@@ -1,93 +1,77 @@
 import type { Conditions, DailyWeather } from "./types";
 import type { IconName } from "@/components/Icon";
 
-const FIELD_CAPACITY = 0.3;
+export const FORECAST_DAYS = 16;
+export const HISTORY_DAYS = 7;
+
+const localDate = new Intl.DateTimeFormat("sv-SE", {
+  timeZone: "Africa/Addis_Ababa",
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
+export function ethiopiaDate(now = new Date()): string {
+  return localDate.format(now);
+}
+
+type DayFacts = Pick<DailyWeather, "date" | "rainMm" | "rainProb" | "tMax" | "tMin">;
 
 export interface ComputedFacts {
-  rainTodayMm: number;
+  daily: DayFacts[];
+  rainTodayMm: number | null;
   rainTodayProb: number | null;
-  rain7DaysMm: number;
+  rain7DaysMm: number | null;
   todayTemp: number | null;
   todaySoilMoisturePct: number | null;
-  rainNext16Mm: number;
-  longestDryRunDays: number;
-  verdict: { label: string; badge: string; badgeColor: string };
-  soilTexture: string;
-  phLabel: string;
-  phLabelColor: string;
+  rainNext16Mm: number | null;
+  longestDryRunDays: number | null;
   soilPh: number | null;
+  soilClayPct: number | null;
+  soilSandPct: number | null;
+}
+
+function precipitation(days: DailyWeather[], expectedDays: number) {
+  if (days.length !== expectedDays) return null;
+  let total = 0;
+  let longest = 0;
+  let run = 0;
+  for (const { rainMm } of days) {
+    // A missing day can change both the total and the longest run.
+    if (rainMm == null || !Number.isFinite(rainMm) || rainMm < 0) return null;
+    total += rainMm;
+    run = rainMm < 1 ? run + 1 : 0;
+    longest = Math.max(longest, run);
+  }
+  return { total: Math.round(total * 10) / 10, longest };
 }
 
 export function computeFacts(cond: Conditions): ComputedFacts {
-  const last7 = cond.past.slice(-7);
-  const rain7DaysMm = round1(last7.reduce((s, d) => s + d.rainMm, 0));
-
-  const todayItem: DailyWeather | undefined = cond.forecast[0];
-  const rainTodayMm = todayItem?.rainMm ?? 0;
-  const rainTodayProb = todayItem?.rainProb ?? null;
-  const todayTemp = todayItem?.tMax != null ? Math.round(todayItem.tMax) : null;
-
-  const rawMoisture = todayItem?.soilMoisture ?? null;
-  const todaySoilMoisturePct =
-    rawMoisture != null
-      ? Math.min(100, Math.round((rawMoisture / FIELD_CAPACITY) * 100))
-      : null;
-
-  const rainNext16Mm = round1(cond.forecast.reduce((s, d) => s + d.rainMm, 0));
-  const longestDryRunDays = longestDryRun(cond.forecast);
-
-  let verdict: { label: string; badge: string; badgeColor: string };
-  if (longestDryRunDays >= 7) {
-    verdict = {
-      label: "Dry spell ahead",
-      badge: "Watch",
-      badgeColor: "bg-[#f0e0b0] text-[#6b5418]",
-    };
-  } else if (rainNext16Mm > 80) {
-    verdict = {
-      label: "Heavy rain expected",
-      badge: "Watch",
-      badgeColor: "bg-[#f0e0b0] text-[#6b5418]",
-    };
-  } else if (rainNext16Mm > 15) {
-    verdict = {
-      label: "Good conditions",
-      badge: "Low risk",
-      badgeColor: "bg-[#dfe8ad] text-[#3d5928]",
-    };
-  } else {
-    verdict = {
-      label: "Stable conditions",
-      badge: "Low risk",
-      badgeColor: "bg-[#dfe8ad] text-[#3d5928]",
-    };
-  }
-
-  const soilTexture = classifyTexture(cond.soil.clayPct, cond.soil.sandPct);
-
-  const ph = cond.soil.ph;
-  const phLabel =
-    ph == null ? "—" : ph < 5.5 ? "Acidic" : ph > 7.5 ? "Alkaline" : "Optimal";
-  const phLabelColor =
-    phLabel === "Optimal" ? "text-[#e1f06a]" : "text-[#f0c46a]";
+  const daily = cond.forecast.map(({ date, rainMm, rainProb, tMax, tMin }) => ({
+    date, rainMm, rainProb, tMax, tMin,
+  }));
+  const today = cond.forecast[0];
+  const water = today?.soilMoisture;
+  const past = precipitation(cond.past.slice(-HISTORY_DAYS), HISTORY_DAYS);
+  const forecast = precipitation(cond.forecast, FORECAST_DAYS);
 
   return {
-    rain7DaysMm,
-    rainTodayMm,
-    rainTodayProb,
-    todayTemp,
-    todaySoilMoisturePct,
-    rainNext16Mm,
-    longestDryRunDays,
-    verdict,
-    soilTexture,
-    phLabel,
-    phLabelColor,
+    daily,
+    rain7DaysMm: past?.total ?? null,
+    rainTodayMm: today?.rainMm ?? null,
+    rainTodayProb: today?.rainProb ?? null,
+    todayTemp: today?.tMax ?? null,
+    todaySoilMoisturePct: water == null ? null : Math.round(water * 1000) / 10,
+    rainNext16Mm: forecast?.total ?? null,
+    longestDryRunDays: forecast?.longest ?? null,
     soilPh: cond.soil.ph,
+    soilClayPct: cond.soil.clayPct,
+    soilSandPct: cond.soil.sandPct,
   };
 }
 
-export function pickDayIcon(day: DailyWeather): IconName {
+export function pickDayIcon(day: DayFacts): IconName {
+  if (day.rainMm == null) return "cloud";
   if (day.rainMm >= 5) return "rain";
   if (day.rainMm >= 1 || (day.rainProb ?? 0) >= 50) return "cloud";
   return "sun";
@@ -95,33 +79,8 @@ export function pickDayIcon(day: DailyWeather): IconName {
 
 export function formatDayShort(dateStr: string, index: number): string {
   if (index === 0) return "Today";
-  const d = new Date(dateStr + "T12:00:00");
-  return d.toLocaleDateString("en-US", { weekday: "short" });
-}
-
-function longestDryRun(days: DailyWeather[]): number {
-  let longest = 0;
-  let current = 0;
-  for (const d of days) {
-    if (d.rainMm < 1) {
-      current++;
-      longest = Math.max(longest, current);
-    } else {
-      current = 0;
-    }
-  }
-  return longest;
-}
-
-function classifyTexture(clay: number | null, sand: number | null): string {
-  if (clay == null || sand == null) return "—";
-  if (clay >= 40) return "Clay";
-  if (clay >= 27) return sand >= 45 ? "Sandy clay" : "Clay loam";
-  if (clay >= 20) return "Loam";
-  if (sand >= 70) return "Sandy";
-  return "Sandy loam";
-}
-
-function round1(n: number): number {
-  return Math.round(n * 10) / 10;
+  return new Date(dateStr).toLocaleDateString("en-US", {
+    weekday: "short",
+    timeZone: "Africa/Addis_Ababa",
+  });
 }

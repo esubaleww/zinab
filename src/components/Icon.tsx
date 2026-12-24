@@ -14,11 +14,17 @@ export type IconName =
   | "search"
   | "shield"
   | "sun"
+  | "stop"
+  | "refresh"
+  | "globe"
   | "thermometer"
   | "wind";
 
 export function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
   const paths: Record<IconName, React.ReactNode> = {
+    stop: <rect x="5" y="5" width="14" height="14" rx="2" fill="currentColor" />,
+    refresh: <path d="M20 5v6h-6M20 11a8 8 0 1 0-1.2 5" />,
+    globe: <><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/></>,
     arrow: (
       <>
         <path d="M5 12h14" />

@@ -1,120 +1,117 @@
-import { useState, useRef, useCallback } from "react";
-import type { ComputedFacts } from "../facts";
+import { useEffect, useRef, useState } from "react";
+import { translator, type Language } from "@/lib/language";
 
-export function useVoiceAssistant(
-  facts: ComputedFacts | null,
-  crop: string,
-  placeLabel: string,
-) {
-  const [isRecording, setIsRecording] = useState(false);
-  const [isProcessing, setIsProcessing] = useState(false);
-  const [question, setQuestion] = useState<string | null>(null);
-  const [answer, setAnswer] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
-  const chunksRef = useRef<Blob[]>([]);
-
-  const startRecording = useCallback(async () => {
-    try {
-      setError(null);
-      setQuestion(null);
-      setAnswer(null);
-
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const mediaRecorder = new MediaRecorder(stream);
-      mediaRecorderRef.current = mediaRecorder;
-      chunksRef.current = [];
-
-      mediaRecorder.ondataavailable = (e) => {
-        if (e.data.size > 0) chunksRef.current.push(e.data);
-      };
-
-      mediaRecorder.onstop = async () => {
-        stream.getTracks().forEach((track) => track.stop());
-
-        const audioBlob = new Blob(chunksRef.current, { type: "audio/wav" });
-        await processAudio(audioBlob);
-      };
-
-      mediaRecorder.start();
-      setIsRecording(true);
-    } catch (err: any) {
-      console.error("Mic access failed:", err);
-      setError("Could not access microphone. Please check permissions.");
-    }
-  }, [facts, crop, placeLabel]);
-
-  const stopRecording = useCallback(() => {
-    if (mediaRecorderRef.current && isRecording) {
-      mediaRecorderRef.current.stop();
-      setIsRecording(false);
-    }
-  }, [isRecording]);
-
-  const processAudio = async (audioBlob: Blob) => {
-    if (!facts) return;
-    setIsProcessing(true);
-
-    const formData = new FormData();
-    formData.append("audio", audioBlob, "query.wav");
-    formData.append("facts", JSON.stringify(facts));
-    formData.append("crop", crop);
-    formData.append("placeLabel", placeLabel);
-
-    try {
-      const res = await fetch("/api/voice", {
-        method: "POST",
-        body: formData,
-      });
-
-      if (!res.ok) throw new Error(`Server returned ${res.status}`);
-      const data = await res.json();
-
-      setQuestion(data.question);
-      setAnswer(data.answer);
-
-      if (data.audioBase64) {
-        try {
-          const binary = atob(data.audioBase64);
-          const bytes = new Uint8Array(binary.length);
-          for (let i = 0; i < binary.length; i++) {
-            bytes[i] = binary.charCodeAt(i);
-          }
-          const blob = new Blob([bytes], { type: "audio/wav" });
-          const url = URL.createObjectURL(blob);
-          const audio = new Audio(url);
-          audio.onended = () => URL.revokeObjectURL(url);
-          await audio.play().catch(() => fallbackToBrowserTTS(data.answer));
-        } catch (e) {
-          fallbackToBrowserTTS(data.answer);
-        }
-      } else {
-        fallbackToBrowserTTS(data.answer);
-      }
-    } catch (err: any) {
-      console.error("Voice API failed:", err);
-      setError("Voice service unavailable. Please try typing.");
-    } finally {
-      setIsProcessing(false);
-    }
-  };
-
-  return {
-    isRecording,
-    isProcessing,
-    question,
-    answer,
-    error,
-    startRecording,
-    stopRecording,
-  };
+function release(stream: MediaStream) {
+  stream.getTracks().forEach(track => track.stop());
 }
 
-function fallbackToBrowserTTS(text: string) {
-  if (typeof window === "undefined" || !window.speechSynthesis) return;
-  const utterance = new SpeechSynthesisUtterance(text);
-  utterance.lang = "am-ET";
-  utterance.rate = 0.9;
-  window.speechSynthesis.speak(utterance);
+export function useVoiceAssistant(onQuestion: (text: string) => void, language: Language) {
+  const t = translator(language);
+  const [isRecording, setRecording] = useState(false);
+  const [isProcessing, setProcessing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const active = useRef<AbortController | null>(null);
+  const recorder = useRef<MediaRecorder | null>(null);
+
+  useEffect(() => () => active.current?.abort(), []);
+
+  function stopRecording() {
+    if (recorder.current?.state === "recording") recorder.current.stop();
+  }
+
+  async function startRecording() {
+    if (active.current) return;
+    const job = new AbortController();
+    active.current = job;
+    setError(null);
+    setProcessing(true);
+
+    const unavailable = t(
+      "Voice is not configured for this language. Please type your question.",
+      "ለዚህ ቋንቋ የድምፅ አገልግሎት አልተዘጋጀም። ጥያቄዎን ይጻፉ።",
+      "Tajaajilli sagalee afaan kanaaf hin qophoofne. Gaaffii kee barreessi.",
+    );
+    let stream: MediaStream | undefined;
+    let timer: number | undefined;
+    let gettingMic = false;
+    try {
+      const status = await fetch("/api/voice?language=" + language, {
+        signal: AbortSignal.any([job.signal, AbortSignal.timeout(6000)]),
+      });
+      if (!status.ok) throw new Error();
+      if (!(await status.json()).available) {
+        setError(unavailable);
+        return;
+      }
+
+      gettingMic = true;
+      job.signal.throwIfAborted();
+      if (typeof MediaRecorder === "undefined") throw new Error();
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      job.signal.throwIfAborted();
+      const device = new MediaRecorder(stream);
+      recorder.current = device;
+      const chunks: Blob[] = [];
+      await new Promise<void>((resolve, reject) => {
+        device.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
+        device.onerror = () => reject(new Error("Recording interrupted"));
+        device.onstop = () => resolve();
+        job.signal.addEventListener("abort", () => {
+          if (device.state === "recording") device.stop();
+          reject(job.signal.reason);
+        }, { once: true });
+        device.start();
+        timer = window.setTimeout(stopRecording, 30_000);
+        setProcessing(false);
+        setRecording(true);
+      });
+      clearTimeout(timer);
+      release(stream);
+      stream = undefined;
+      gettingMic = false;
+      job.signal.throwIfAborted();
+      setRecording(false);
+      setProcessing(true);
+
+      // Keep the browser's actual codec and container. A label cannot convert WebM to WAV.
+      const type = chunks[0]?.type || device.mimeType;
+      const ext = type.split(";")[0].split("/")[1];
+      const form = new FormData();
+      form.append("audio", new Blob(chunks, { type }), "question." + (ext === "mp4" ? "m4a" : ext));
+      form.append("language", language);
+      const result = await fetch("/api/voice", {
+        method: "POST", body: form,
+        signal: AbortSignal.any([job.signal, AbortSignal.timeout(35_000)]),
+      });
+      if (result.status === 503) {
+        setError(unavailable);
+        return;
+      }
+      if (!result.ok) throw new Error();
+      const { question } = await result.json();
+      if (!job.signal.aborted && question) onQuestion(question);
+    } catch {
+      if (job.signal.aborted) return;
+      setError(gettingMic ? t(
+        "Check microphone access or type your question.",
+        "የማይክሮፎን ፈቃድ ያረጋግጡ ወይም ጥያቄዎን ይጻፉ።",
+        "Hayyama maayikiroofonii ilaali ykn gaaffii kee barreessi.",
+      ) : t(
+        "Couldn’t transcribe that. Try a short question or type it.",
+        "ድምፁን መጻፍ አልተቻለም። አጭር ጥያቄ ይጠይቁ ወይም ይጻፉ።",
+        "Sagaleen hin barreeffamne. Gaaffii gabaabaa gaafadhu ykn barreessi.",
+      ));
+    } finally {
+      clearTimeout(timer);
+      if (stream) release(stream);
+      active.current = null;
+      recorder.current = null;
+      if (!job.signal.aborted) {
+        setRecording(false);
+        setProcessing(false);
+      }
+    }
+  }
+
+  return { isRecording, isProcessing, startRecording, stopRecording, error };
 }

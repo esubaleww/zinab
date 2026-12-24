@@ -1,0 +1,49 @@
+# Architecture and data quality
+
+## Request flow
+
+1. The Next.js App Router renders a dashboard for the initial Bahir Dar preset. A user can explicitly select a settlement, coordinates from a map or device location. The map loads only on request. Presets work without geocoding. GPS and map points are named with their coordinates.
+2. The client requests conditions by coordinate. The server checks a rectangular service area, fetches weather and optional soil data concurrently, then indexes readings by date in Ethiopia. The rectangle limits the map extent and includes some territory outside Ethiopia. Settlement search filters to Ethiopia.
+3. The client renders measurements, forecast rows and answers from a single snapshot. An aborted request cannot replace the active place. The hook hides any result whose coordinate and refresh key no longer match. Refreshing, switching fields, changing language or choosing a different crop resets the assistant and stops playback.
+4. Common typed questions resolve locally. Unrecognized topics can be classified by Groq. Only a topic on the allowlist is accepted. The model does not supply the date, number, unit or displayed prose. An unsupported question or time range receives a limitation message.
+5. A spoken question is transcribed in the selected language and follows the same path. Localized templates insert the selected day's measurements before optional speech synthesis. The language setting controls both directions.
+
+## Code map
+
+| Path | Responsibility |
+| --- | --- |
+| `src/app/page.tsx` | Current place, language, crop and active snapshot |
+| `src/components/LocationPicker.tsx` | Manual search, GPS, saved places, interactive map |
+| `src/lib/hooks/useConditions.ts` | Request cancellation, refresh and visibility checks |
+| `src/lib/services/conditions.ts` | Join weather dates and optional soil data |
+| `src/lib/connectors/` | Provider parsing, unit checks, timeouts and soil caching |
+| `src/lib/facts.ts` | Measurements, complete-period totals and dry runs |
+| `src/lib/ai/intent.ts` and `answer.ts` | Question interpretation and dated answer rendering |
+| `src/lib/ai/crops.ts` | Crop-specific observations for discussion |
+| `src/lib/ai/speech.ts` | Provider routing, audio validation and playback cache |
+| `src/app/api/` | [HTTP API](api-spec.md) |
+
+## Measurement definitions
+
+| Field | Meaning and limits |
+| --- | --- |
+| Daily dates | Gregorian dates in Africa/Addis_Ababa. Today starts at midnight EAT. Missing days keep their calendar positions. |
+| Precipitation | Open-Meteo daily precipitation sum in mm. The historical total covers the previous seven complete days. The forecast covers today and 15 further days. |
+| Chance of rain | Maximum hourly precipitation probability for the day. It does not describe the probability of rain across the whole day. |
+| Temperature | Forecast daily maximum and minimum in °C. The dashboard headline reports the maximum. |
+| Longest dry run | Longest consecutive span under 1 mm per day in the 16-day forecast. This is a descriptive statistic. Crop risk requires further evidence. |
+| Soil moisture | Modeled volumetric water content at 3–9 cm at 15:00 EAT. Multiply m³/m³ by 100. A single estimate cannot establish a trend. |
+| Soil profile | SoilGrids mapped means at 0–5 cm. Convert pH × 10 and clay/sand g/kg using their scale factor. These are area estimates. |
+
+Missing precipitation invalidates a total and dry run for any period that includes the gap. Zero remains valid. Weather expires on a local date change or after an hour, checked every 30 seconds while visible and on return to the tab. The displayed refresh timestamp records retrieval time. Provider model runs may be older.
+
+The [Open-Meteo documentation](https://open-meteo.com/en/docs) describes daily and hourly fields. See [ISRIC data definitions](https://docs.isric.org/globaldata/soilgrids/SoilGrids_faqs_01.html) and [service availability](https://docs.isric.org/globaldata/soilgrids/SoilGrids_faqs_02.html) before planning coverage.
+
+## Failure handling and privacy
+
+- Forecast requests time out after eight seconds. Optional soil requests time out after 2.5 seconds. A soil outage leaves weather and weather-derived moisture usable.
+- Soil results use exact coordinates, up to 256 entries for 24 hours, at most five requests per minute per process. Concurrent identical requests share one fetch.
+- Search caches up to 256 results for a day and throttles requests to one per second per process. Use a shared limiter or alternative provider before scaling. Follow [Nominatim usage rules](https://operations.osmfoundation.org/policies/nominatim/) and [tile usage rules](https://operations.osmfoundation.org/policies/tiles/).
+- Saved places live in this browser under `zinab.saved-places.v1`. Weather services receive the chosen coordinates. Map providers receive requested tile areas. Search sends submitted place names. The app does not require a farmer account.
+- Groq receives unrecognized questions when configured. Speech providers receive a recording or the text to read aloud. The app does not intentionally log transcripts. Speech clips are cached in process for up to ten minutes, limited to 8 MiB of audio. Review provider handling and hosting logs before a pilot.
+- The client can still answer common questions against a loaded snapshot during a brief outage. Loading a new place or reopening the app requires a network connection.

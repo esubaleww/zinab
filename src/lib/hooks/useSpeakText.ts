@@ -1,71 +1,89 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { translator, type Language } from "@/lib/language";
 
 export function useSpeakText() {
-  const [isSpeaking, setIsSpeaking] = useState(false);
+  const [isSpeaking, setSpeaking] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const active = useRef<AbortController | null>(null);
 
-  const speak = async (
-    text: string,
-    languageCode: "am-ET" | "om-ET" | "en-US" = "am-ET",
-  ) => {
-    if (!text) return;
-    setIsSpeaking(true);
+  useEffect(() => () => active.current?.abort(), []);
 
+  function stop() {
+    active.current?.abort();
+    active.current = null;
+    setSpeaking(false);
+    setError(null);
+  }
+
+  async function speak(text: string, language: Language) {
+    if (!text.trim()) return;
+    stop();
+    const job = new AbortController();
+    active.current = job;
+    setSpeaking(true);
+    const t = translator(language);
+    const synth = window.speechSynthesis;
+    // Ask the device to load its voice list while the server prepares the clip.
+    synth?.getVoices();
+
+    function finish(message: string | null = null) {
+      if (job.signal.aborted) return;
+      active.current = null;
+      setSpeaking(false);
+      setError(message);
+    }
+
+    let configured = true;
     try {
-      let textToSpeak = text;
-      if (languageCode !== "en-US") {
-        const transRes = await fetch("/api/translate", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            text,
-            targetLang: languageCode === "am-ET" ? "Amharic" : "Afaan Oromo",
-          }),
-        });
-        if (transRes.ok) {
-          const transData = await transRes.json();
-          textToSpeak = transData.text;
-        }
-      }
-
-      const res = await fetch("/api/tts", {
+      const response = await fetch("/api/tts", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: textToSpeak, languageCode }),
+        body: JSON.stringify({ text, language }),
+        signal: AbortSignal.any([job.signal, AbortSignal.timeout(35_000)]),
       });
-
-      if (!res.ok) throw new Error("TTS API failed");
-
-      const data = await res.json();
-      if (data.audioBase64) {
-        const binary = atob(data.audioBase64);
-        const bytes = new Uint8Array(binary.length);
-        for (let i = 0; i < binary.length; i++) {
-          bytes[i] = binary.charCodeAt(i);
-        }
-        const blob = new Blob([bytes], { type: "audio/wav" });
-        const url = URL.createObjectURL(blob);
-        const audio = new Audio(url);
-        audio.onended = () => {
-          URL.revokeObjectURL(url);
-          setIsSpeaking(false);
-        };
-        await audio.play();
-      } else {
-        throw new Error("No audio returned");
+      configured = response.status !== 503;
+      if (!response.ok) throw new Error();
+      const clip = await response.blob();
+      if (job.signal.aborted) return;
+      const url = URL.createObjectURL(clip);
+      const audio = new Audio(url);
+      await new Promise<void>((resolve, reject) => {
+        audio.onended = () => resolve();
+        audio.onerror = () => reject(new Error("Cannot play audio"));
+        job.signal.addEventListener("abort", () => {
+          audio.pause();
+          resolve();
+        }, { once: true });
+        audio.play().catch(reject);
+      }).finally(() => URL.revokeObjectURL(url));
+      finish();
+    } catch {
+      if (job.signal.aborted) return;
+      const failed = t(
+        "Playback unavailable. Please read the answer.",
+        "ድምፅ አይገኝም። እባክዎ መልሱን ያንብቡ።",
+        "Sagaleen hin jiru. Maaloo deebii dubbisi.",
+      );
+      const voice = synth?.getVoices().find(v =>
+        v.lang.toLowerCase().split(/[-_]/)[0] === language,
+      );
+      if (!voice || typeof SpeechSynthesisUtterance === "undefined") {
+        finish(configured ? failed : t(
+          "No voice configured for this language. Please read the answer.",
+          "ለዚህ ቋንቋ ድምፅ አልተዘጋጀም። እባክዎ መልሱን ያንብቡ።",
+          "Sagaleen afaan kanaaf hin qophoofne. Maaloo deebii dubbisi.",
+        ));
+        return;
       }
-    } catch (err) {
-      console.warn("TTS failed, falling back to browser TTS:", err);
       const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang =
-        languageCode === "am-ET"
-          ? "am"
-          : languageCode === "om-ET"
-            ? "om"
-            : "en";
-      utterance.onend = () => setIsSpeaking(false);
-      window.speechSynthesis.speak(utterance);
+      utterance.voice = voice;
+      utterance.lang = voice.lang;
+      utterance.onend = () => finish();
+      utterance.onerror = () => finish(failed);
+      job.signal.addEventListener("abort", () => synth.cancel(), { once: true });
+      synth.speak(utterance);
     }
-  };
+  }
 
-  return { speak, isSpeaking };
+  return { speak, stop, isSpeaking, error };
 }

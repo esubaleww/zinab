@@ -1,29 +1,14 @@
 import type { Metadata } from "next";
-import { DM_Sans } from "next/font/google";
-import "./globals.css";
+import "@fontsource-variable/dm-sans";
+import "@fontsource-variable/noto-sans-ethiopic";
 import "leaflet/dist/leaflet.css";
-
-const dmSans = DM_Sans({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
-  variable: "--font-dm-sans",
-  display: "swap",
-});
+import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "Zinab — Know your land. Grow with confidence.",
-  description:
-    "Voice AI assistant that explains real satellite, weather, and soil data for any location in Ethiopia.",
+  title: "Zinab — Field weather for Ethiopia",
+  description: "Explore local forecasts, rainfall and soil estimates in Amharic, Afaan Oromo and English.",
 };
 
-export default function RootLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
-  return (
-    <html lang="en" className={dmSans.variable}>
-      <body className={dmSans.className}>{children}</body>
-    </html>
-  );
+export default function RootLayout({ children }: { children: React.ReactNode }) {
+  return <html lang="en"><body>{children}</body></html>;
 }
