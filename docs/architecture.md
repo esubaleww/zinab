@@ -2,7 +2,7 @@
 
 ## Request flow
 
-1. The Next.js App Router renders a dashboard for the initial Bahir Dar preset. A user can explicitly select a settlement, coordinates from a map or device location. The map loads only on request. Presets work without geocoding. GPS and map points are named with their coordinates.
+1. The Next.js App Router renders a dashboard for the initial Bahir Dar preset. A user can explicitly select a search result, map pin or device location. The map loads only on request. Zinab looks up the administrative area on its own server, independently of the weather. GPS and pins use the exact selected coordinates for the forecast. The label never moves the pin to a town center.
 2. The client requests conditions by coordinate. The server checks a rectangular service area, fetches weather and optional soil data concurrently, then indexes readings by date in Ethiopia. The rectangle limits the map extent and includes some territory outside Ethiopia. Settlement search filters to Ethiopia.
 3. The client renders measurements, forecast rows and answers from a single snapshot. An aborted request cannot replace the active place. The hook hides any result whose coordinate and refresh key no longer match. Refreshing, switching fields, changing language or choosing a different crop resets the assistant and stops playback.
 4. Common typed questions resolve locally. Unrecognized topics can be classified by Groq. Only a topic on the allowlist is accepted. The model does not supply the date, number, unit or displayed prose. An unsupported question or time range receives a limitation message.
@@ -14,6 +14,7 @@
 | --- | --- |
 | `src/app/page.tsx` | Current place, language, crop and active snapshot |
 | `src/components/LocationPicker.tsx` | Manual search, GPS, saved places, interactive map |
+| `src/lib/woredas.ts` | Point-in-polygon lookup against a [local administrative boundary snapshot](woredas.md) |
 | `src/lib/hooks/useConditions.ts` | Request cancellation, refresh and visibility checks |
 | `src/lib/services/conditions.ts` | Join weather dates and optional soil data |
 | `src/lib/connectors/` | Provider parsing, unit checks, timeouts and soil caching |
@@ -24,6 +25,7 @@
 | `src/lib/agronomy/window.ts` | Gregorian date validation, inclusive forecast overlap, status and localized wording |
 | `src/lib/agronomy/references.ts` | [Published calendars](plan.md#planting-windows) with explicit geographic and farming limits |
 | `src/lib/ai/speech.ts` | Provider routing, audio validation and playback cache |
+| `src/lib/ethiopianTime.ts` and `src/lib/ai/briefing.ts` | Ethiopian dates, local clock and spoken summaries of the active forecast |
 | `src/app/api/` | [HTTP API](api-spec.md) |
 
 ## Measurement definitions
@@ -41,6 +43,12 @@
 Missing precipitation invalidates a total and dry run for any period that includes the gap. Zero remains valid. Weather expires on a local date change or after an hour, checked every 30 seconds while visible and on return to the tab. The displayed refresh timestamp records retrieval time. Provider model runs may be older.
 
 The [Open-Meteo documentation](https://open-meteo.com/en/docs) describes daily and hourly fields. See [ISRIC data definitions](https://docs.isric.org/globaldata/soilgrids/SoilGrids_faqs_01.html) and [service availability](https://docs.isric.org/globaldata/soilgrids/SoilGrids_faqs_02.html) before planning coverage.
+
+## Local date and speech
+
+The heading and spoken dates use the [Ethiopian calendar](https://ethiopianembassy.org/ethiopian-time/). The [Ethiopian clock](https://www.ethiopia-emb.or.jp/e-front/e-profile/) counts from 12 at 06:00 and again at 18:00 EAT. The update label reads the retrieval instant in Addis Ababa with a daypart. A reading of 07:05 EAT becomes 1:05 in the morning. The forecast day still changes at local midnight. Weather keys, date inputs and the published planting examples remain Gregorian.
+
+The full briefing uses the active forecast, the mapped district or preset, and a field check for the selected crop and stage. Listening expands dates and measurement units. A voice provider may receive the district name along with the spoken text. Raw GPS coordinates are excluded from the generated briefing. Playback and recording tests use mocked providers. Check actual device playback and local phrasing before a pilot.
 
 ## Crop observations and dates
 

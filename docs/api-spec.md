@@ -7,6 +7,7 @@ These routes serve Zinab's web client. They use same-origin requests and JSON un
 | Method | Path | Request | Success | Expected failures |
 | --- | --- | --- | --- | --- |
 | POST | `/api/conditions` | JSON `{lat, lon}` as numbers | `{lat, lon, fetchedAt, facts}` | 400 invalid coordinates or extra fields, 503 weather unavailable |
+| POST | `/api/district` | JSON `{lat, lon}` as numbers | `{district: {woreda, zone, region}}` or `{district: null}` when the point has no unique match | 400 invalid coordinates or extra fields, 503 boundary data unavailable |
 | GET | `/api/search` | `q` of 2–100 characters and optional `lang` | `{results: [{name, displayName, lat, lon}]}` | 400 invalid input, 429 retry after one second, 502 provider failure |
 | POST | `/api/text-ask` | JSON `{text}` of 1–360 characters | `{topic}` | 400 invalid or unexpected input. Model failure returns the topic `unknown` |
 | GET | `/api/voice` | `language` | `{available}` indicating configured credentials | Unsupported language reports false |

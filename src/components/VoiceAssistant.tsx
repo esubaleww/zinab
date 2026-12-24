@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useVoiceAssistant } from "@/lib/hooks/useVoiceAssistant";
 import { useSpeakText } from "@/lib/hooks/useSpeakText";
 import { answerFor } from "@/lib/ai/answer";
+import { dailyBriefing, spokenReply } from "@/lib/ai/briefing";
 import { interpret } from "@/lib/ai/intent";
 import { Icon } from "./Icon";
 import type { ComputedFacts } from "@/lib/facts";
@@ -15,13 +16,15 @@ import type { PlantingWindow } from "@/lib/agronomy/window";
 interface Props {
   language: Language;
   facts?: ComputedFacts;
+  fetchedAt?: string;
+  area: string;
   crop: Crop;
   stage: Stage | null;
   dates: PlantingWindow;
   onCrop: (value: Crop) => void;
 }
 
-export default function VoiceAssistant({ language, facts, crop, onCrop, stage, dates }: Props) {
+export default function VoiceAssistant({ language, facts, crop, onCrop, stage, dates, fetchedAt, area }: Props) {
   const t = translator(language);
   const [question, setQuestion] = useState("");
   const [answer, setAnswer] = useState("");
@@ -39,6 +42,25 @@ export default function VoiceAssistant({ language, facts, crop, onCrop, stage, d
   ];
 
   useEffect(() => () => request.current?.abort(), []);
+
+  function listen(text: string) {
+    if (fetchedAt) void speak(spokenReply(text, language, fetchedAt), language);
+  }
+
+  function briefing() {
+    return facts && fetchedAt ? dailyBriefing({ facts, fetchedAt, place: area, language, crop, stage }) : "";
+  }
+
+  function playAnswer() {
+    if (isSpeaking) return stop();
+    if (answer) return listen(answer);
+    const text = briefing();
+    if (text) {
+      setQuestion("");
+      setAnswer(text);
+      listen(text);
+    }
+  }
 
   async function ask(raw: string, aloud = false) {
     const text = raw.trim();
@@ -66,9 +88,11 @@ export default function VoiceAssistant({ language, facts, crop, onCrop, stage, d
     }
     if (controller.signal.aborted) return;
     setWaiting(false);
-    const response = answerFor(intent, facts, crop, language, stage, dates);
+    const today = intent.topic === "weather" && intent.period === "day" && intent.day === 0 &&
+      !intent.mentionedCrops?.some(value => value !== crop);
+    const response = today ? briefing() : answerFor(intent, facts, crop, language, stage, dates);
     setAnswer(response);
-    if (aloud) speak(response, language);
+    if (aloud) listen(response);
   }
 
   return (
@@ -109,22 +133,16 @@ export default function VoiceAssistant({ language, facts, crop, onCrop, stage, d
       </form>
       <div className="suggestions">{questions.map(q =>
         <button key={q} type="button" onClick={() => void ask(q)} disabled={!ready}>{q}</button>)}</div>
-      {!answer && !busy && facts && (
-        <button className="action briefing" type="button" onClick={() =>
-          void ask(t("Weather today?", "የዛሬ የአየር ሁኔታ?", "Haalli qilleensaa har’a?"), true)}>
-          <Icon name="play" size={16}/>
-          {t("Listen to today’s forecast","የዛሬውን ትንበያ ያዳምጡ","Tilmaama har’aa dhaggeeffadhu")}
+      {!busy && facts && (
+        <button className="action briefing" type="button" onClick={playAnswer}>
+          <Icon name={isSpeaking ? "stop" : "play"} size={16}/>
+          {isSpeaking ? t("Stop","አቁም","Dhaabi") : answer ? t("Listen","አዳምጥ","Dhaggeeffadhu") :
+            t("Listen to today’s forecast","የዛሬውን ትንበያ ያዳምጡ","Tilmaama har’aa dhaggeeffadhu")}
         </button>
       )}
       <div role="status">
         {waiting && <p>{t("Checking your question…", "ጥያቄዎን በመመርመር ላይ…", "Gaaffii kee ilaalaa jira…")}</p>}
-        {answer && <div className="reply">
-          <p>{answer}</p>
-          <button className="action" onClick={() => isSpeaking ? stop() : speak(answer, language)}>
-            <Icon name={isSpeaking ? "stop" : "play"} size={16}/>
-            {isSpeaking ? t("Stop","አቁም","Dhaabi") : t("Listen","አዳምጥ","Dhaggeeffadhu")}
-          </button>
-        </div>}
+        {answer && <div className="reply"><p>{answer}</p></div>}
         {(listenError || (!answer && voice.error)) && <p className="notice">{listenError || voice.error}</p>}
       </div>
     </section>

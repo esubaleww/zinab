@@ -18,6 +18,8 @@ Let the farmer try each task before giving hints. Record each hint. Ask the farm
 | Task | What to check |
 | --- | --- |
 | Select a language, town and crop | The farmer can identify the selected town and crop. Declining location access still allows town selection. |
+| Find a field | Compare two known pins in different woredas. Confirm the district with the development agent. Open location details, save and reopen a pin, and verify the forecast stays tied to the pin. Check the missing district message. |
+| Listen to today’s forecast | Confirm the Ethiopian date, morning or evening clock reading, location, temperature range, rainfall amounts for each day, soil estimate and crop check. Ask the participant to repeat the difference between zero and unavailable. |
 | Ask about tomorrow’s rain | Compare the reply with the same forecast snapshot and the next calendar day in Ethiopia. Ask what the millimetres and percentage each mean. |
 | Repeat by voice, with permission | Check that the transcript preserves the question and day. Listen for the right language, units and numbers. Try stopping playback. If speech fails or permission is denied, try typing the same question. |
 | Ask about soil and planting | The farmer can distinguish a model estimate from a measurement taken in the field and identify what to confirm with the development agent. Switch crops and check that the guidance changes. |

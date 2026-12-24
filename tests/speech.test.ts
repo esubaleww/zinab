@@ -92,3 +92,66 @@ test("transcription uses the selected language and returns only the question aft
   assert.equal(body.input[0].mime_type, "audio/webm");
   assert.deepEqual(body.generation_config.transcription_config.language_codes, ["am-ET"]);
 });
+
+test("Gemini playback sends the selected speech locale and returns the original WAV bytes", async t => {
+  resetVoiceKeys(t);
+  process.env.GEMINI_API_KEY_1 = "example";
+  const requests: Request[] = [];
+  const fixture = Buffer.from("RIFF0000WAVEfixture");
+  t.mock.method(globalThis, "fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
+    requests.push(new Request(input, init));
+    return Response.json({
+      steps: [{ type: "model_output", content: [{
+        type: "audio", mime_type: "audio/wav", data: fixture.toString("base64"),
+      }] }],
+    });
+  });
+
+  for (const [language, locale, text] of [
+    ["am", "am-ET", "ዛሬ 2 ሚ.ሜ ዝናብ ይጠበቃል።"],
+    ["en", "en-US", "Today 2 mm of precipitation forecast."],
+  ] as const) {
+    const response = await tts(answer(language, text));
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("content-type"), "audio/wav");
+    assert.deepEqual(Buffer.from(await response.arrayBuffer()), fixture);
+    assert.equal(requests.length, 1);
+    const body = await requests.pop()!.json();
+    assert.equal(body.model, "gemini-3.8-flash-lite-tts");
+    assert.equal(body.store, false);
+    assert.equal(body.input[0].text, text);
+    assert.deepEqual(body.generation_config.speech_config, [{ voice: "Kore", language: locale }]);
+  }
+});
+
+test("Afaan Oromo recording and playback use Addis even when Gemini is configured", async t => {
+  resetVoiceKeys(t);
+  process.env.ADDIS_API_KEY = "example";
+  process.env.GEMINI_API_KEY_1 = "example";
+  const requests: Request[] = [];
+  const question = "Boru roobni jiraa?";
+  const text = "Boru roobni 2 mm ni eegama.";
+  // The SDK expects a length-prefixed frame, a zero terminator and JSON metadata.
+  const frame = Buffer.concat([Buffer.from([0, 0, 0, 3, 1, 2, 3, 0, 0, 0, 0]), Buffer.from('{"data":{}}')]);
+  t.mock.method(globalThis, "fetch", async (input: RequestInfo | URL, init?: RequestInit) => {
+    requests.push(new Request(input, init));
+    return requests.length === 1
+      ? Response.json({ data: { transcription: question } })
+      : new Response(frame, { headers: { "x-addis-audio-protocol": "mp3-frames-v1" } });
+  });
+
+  const transcript = await voice(recording("om", "audio/webm;codecs=opus"));
+  assert.deepEqual(await transcript.json(), { question });
+  const response = await tts(answer("om", text));
+  assert.equal(response.headers.get("content-type"), "audio/mpeg");
+  assert.deepEqual(new Uint8Array(await response.arrayBuffer()), new Uint8Array([1, 2, 3]));
+  assert.equal(requests.length, 2);
+  const form = await requests[0].formData();
+  const metadata = form.get("request_data");
+  assert.ok(metadata instanceof Blob);
+  assert.equal(JSON.parse(await metadata.text()).language_code, "om");
+  const playback = await requests[1].json();
+  assert.equal(playback.language, "om");
+  assert.equal(playback.voice_id, "om-bikila");
+  assert.equal(playback.text, text);
+});
