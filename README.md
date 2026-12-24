@@ -1,5 +1,7 @@
 # Zinab · ዝናብ
 
+[Esubalew](https://github.com/esubaleww) built both the frontend and backend and is Zinab’s sole developer and maintainer.
+
 Zinab helps farmers in Ethiopia explore precipitation, temperature and soil estimates in English, Amharic and Afaan Oromo. Choose a field, choose a crop and ask a question by text or voice.
 
 **Status** — Pilot preparation. Forecasts and soil values are estimates. Crop guidance is general and still needs local agronomic and language review.
@@ -48,7 +50,7 @@ The automated tests use fixtures and mocked services. Use the [field checklist](
 - [Architecture and data quality](docs/architecture.md)
 - [HTTP API and migration notes](docs/api-spec.md)
 - [Pilot checklist](docs/field-testing.md)
-- [Contribution workflow](CONTRIBUTING.md)
+- [Guide for future contributors](CONTRIBUTING.md)
 
 ## Sources and limits
 

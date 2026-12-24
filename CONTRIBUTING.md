@@ -1,4 +1,6 @@
-# Contributing to Zinab
+# Guide for future contributors
+
+I’m [Esubalew](https://github.com/esubaleww), the creator and sole developer of Zinab. I built and maintain both the frontend and backend. I use pull requests to record my changes and the checks I ran. If you contribute in the future, the steps below explain how to prepare a change.
 
 ## Start a change
 

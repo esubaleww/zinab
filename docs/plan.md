@@ -14,7 +14,7 @@ A farmer can select a place, ask about near-term rain in a familiar language and
 | 4 · Supervised pilot | Select one woreda and two crops with local development agents. Review wording and test comprehension in each supported language. | Complete [field testing](field-testing.md) and record open problems by device, language and task. |
 | 5 · Responsible expansion | Compare forecasts with dated local observations. Test demand for alerts, low-bandwidth access and an opt-in SMS or call service. | Establish forecast quality, costs, consent and an opt-out process before sending any notifications. |
 
-The first three milestones describe implementation in this branch. The pilot, field accuracy study, offline launch and outbound alerts remain proposed work.
+The first three milestones describe the initial implementation. The pilot, field accuracy study, offline launch and outbound alerts remain proposed work.
 
 ## Crop guidance
 
