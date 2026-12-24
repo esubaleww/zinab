@@ -102,6 +102,13 @@ export default function VoiceAssistant({ language, facts, crop, onCrop }: Props)
       </form>
       <div className="suggestions">{questions.map(q =>
         <button key={q} type="button" onClick={() => void ask(q)} disabled={!ready}>{q}</button>)}</div>
+      {!answer && !busy && facts && (
+        <button className="action briefing" type="button" onClick={() =>
+          void ask(t("Weather today?", "የዛሬ የአየር ሁኔታ?", "Haalli qilleensaa har’a?"), true)}>
+          <Icon name="play" size={16}/>
+          {t("Listen to today’s forecast","የዛሬውን ትንበያ ያዳምጡ","Tilmaama har’aa dhaggeeffadhu")}
+        </button>
+      )}
       <div role="status">
         {waiting && <p>{t("Checking your question…", "ጥያቄዎን በመመርመር ላይ…", "Gaaffii kee ilaalaa jira…")}</p>}
         {answer && <div className="reply">
