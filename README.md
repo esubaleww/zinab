@@ -1,42 +1,55 @@
-# Zinab (ዝናብ)
+# Zinab · ዝናብ
 
-> **Zinab** (Amharic: _rain_) is a voice AI web app that collects real satellite, weather forecast, and soil data for any location in Ethiopia and explains it to farmers in spoken and written **Amharic**, **Afaan Oromo**, and **English**.
+Zinab helps farmers in Ethiopia explore precipitation, temperature and soil estimates in English, Amharic and Afaan Oromo. Choose a field, choose a crop and ask a question by text or voice.
 
-**Status:** 🚧 MVP in progress.
+**Status** — Pilot preparation. Forecasts and soil values are estimates. Crop guidance is general and still needs local agronomic and language review.
 
----
+## Try it
 
-## What it does
+Use Node.js 24 and npm. Run the following from the repository root.
 
-- **Pick a location** — click the map, use your phone's GPS, or search any village, town, or woreda in Ethiopia.
-- **See real conditions** — rain, forecast, soil moisture, temperature, and soil pH, pulled from Open-Meteo and ISRIC SoilGrids.
-- **Ask Zinab** — speak your question in Amharic or English. Zinab answers using only the computed facts and speaks the answer back.
-- **Grounded AI** — every number in the AI's reply is checked against the real data before it's shown. No hallucinated rain or temperature.
-
----
-
-## Stack
-
-- **Next.js 16** (App Router) + **TypeScript**
-- **Tailwind CSS v4**
-- **Leaflet** + OpenStreetMap
-- **Groq** (LLM reasoning) + **Google Gemini** (speech-to-text, translation, text-to-speech)
-- **Open-Meteo** and **ISRIC SoilGrids** for free, keyless data
-
----
-
-## Run it locally
-
-```bash
-# 1. Install
-npm install
-
-# 2. Add your API keys
-# Create .env.local and add:
-#   GROQ_API_KEY=...
-#   GEMINI_API_KEY_1=...
-#   GEMINI_API_KEY_2=...   (optional fallback)
-
-# 3. Start
+```sh
+npm ci
 npm run dev
 ```
+
+Open [localhost:3000](http://localhost:3000). Start with Bahir Dar, ask “Will it rain tomorrow?” and compare the answer with the second day of the forecast. Change the crop and try “Should I plant?”. Switch towns while offline to check that previous readings disappear.
+
+The dashboard, common questions and language selection work without AI keys. A network connection is required to load new weather data. Search, map tiles, soil data, voice and additional question recognition depend on their respective providers.
+
+## Optional configuration
+
+Copy [.env.example](.env.example) to `.env.local` if you need external AI services. Leave unused keys blank. Restart after changing server settings. Keep keys on the server and out of Git.
+
+| Setting | Used for |
+| --- | --- |
+| `GROQ_API_KEY`, `GROQ_MODEL` | Classifying questions the local parser cannot recognize |
+| `GEMINI_API_KEY_1`, `GEMINI_API_KEY_2` | English and Amharic transcription and speech. The second key is a fallback |
+| `ADDIS_API_KEY` | Afaan Oromo transcription and speech |
+| `NOMINATIM_SEARCH_URL` | Alternative Nominatim-compatible search endpoint |
+| `NEXT_PUBLIC_OSM_TILE_URL` | Alternative Leaflet tile template, configured at build time |
+
+Use HTTPS when testing voice and GPS on a phone. Localhost is suitable for desktop development. The browser asks for location or microphone access only after a user action.
+
+## Verify changes
+
+```sh
+npm test
+npm run lint
+npm run typecheck
+npm run build
+```
+
+The automated tests use fixtures and mocked services. Use the [field checklist](docs/field-testing.md) to verify real devices, pronunciation, forecast comprehension and recovery on poor connections.
+
+## Project documents
+
+- [Project plan and release gates](docs/plan.md)
+- [Architecture and data quality](docs/architecture.md)
+- [HTTP API and migration notes](docs/api-spec.md)
+- [Pilot checklist](docs/field-testing.md)
+- [Contribution workflow](CONTRIBUTING.md)
+
+## Sources and limits
+
+[Open-Meteo](https://open-meteo.com/en/docs) provides modeled weather and soil moisture. [ISRIC SoilGrids](https://www.isric.org/explore/soilgrids) provides estimates for topsoil. Search and maps use [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). A field can differ from the surrounding model grid. Confirm decisions with an agricultural development agent familiar with the site.

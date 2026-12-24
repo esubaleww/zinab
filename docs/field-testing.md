@@ -1,0 +1,46 @@
+# Field testing in one woreda
+
+**Proposed checklist before a pilot.** No field results or approvals are recorded here. Use a supervised rehearsal to decide which languages, devices and tasks are ready to try with a larger group.
+
+## 1. Prepare with the local development agent
+
+- [ ] Choose one woreda, two public locations within it and two crops grown locally. Record the build commit, date, phone models, browsers and network conditions.
+- [ ] Ask a development agent to review the crop wording for the local season. Ask fluent speakers to check written and spoken Amharic (`am`), Afaan Oromo (`om`) and English (`en`), especially dates, units and expressions of uncertainty.
+- [ ] Invite farmers with different levels of phone and reading experience. Aim for five independent sessions per language. Record any language or device without enough coverage as untested.
+- [ ] Explain in each participant’s preferred language that the forecast can be wrong. Use practice questions. Leave real planting and irrigation decisions to the farmer and their local adviser.
+- [ ] Ask permission before taking notes. Explain that external services may process locations, questions or audio. Offer a preset town and typing. Ask separately before using GPS or the microphone. Anyone can skip a task or stop.
+- [ ] Use anonymous session numbers. Keep names, phone numbers, exact field coordinates, audio and private transcripts out of shared notes and GitHub. Agree who keeps the notes and when to delete them.
+
+## 2. Observe one farmer at a time
+
+Let the farmer try each task before giving hints. Record each hint. Ask the farmer to explain the answer in their own words.
+
+| Task | What to check |
+| --- | --- |
+| Select a language, town and crop | The farmer can identify the selected town and crop. Declining location access still allows town selection. |
+| Ask about tomorrow’s rain | Compare the reply with the same forecast snapshot and the next calendar day in Ethiopia. Ask what the millimetres and percentage each mean. |
+| Repeat by voice, with permission | Check that the transcript preserves the question and day. Listen for the right language, units and numbers. Try stopping playback. If speech fails or permission is denied, try typing the same question. |
+| Ask about soil and planting | The farmer can distinguish a model estimate from a measurement taken in the field and identify what to confirm with the development agent. Switch crops and check that the guidance changes. |
+| Try a second town | Check the new place against the forecast. The previous answer and audio must clear. Remove any saved test locations from a shared phone afterward. |
+
+Use natural wording first. For a repeatable comparison, try “Will it rain tomorrow?”, “ነገ ዝናብ ይዘንባል?” and “Boruu ni roobaa?”.
+
+## 3. Rehearse failures with the test team
+
+- [ ] On a slow connection, switch from the first town to the second before the first request returns. Repeat during voice playback and while waiting for a reply. Block the second request. Verify that the first town’s numbers never appear under the second town’s name.
+- [ ] Disconnect after loading a forecast. Change towns, then reconnect and retry. Check that the failure is visible and recovery shows the selected place. Record a cold offline launch separately.
+- [ ] With controlled test data, compare tomorrow with 0 mm and 12 mm while keeping the same forecast total. Then remove tomorrow’s rainfall and soil moisture. Missing values must stay unavailable. Zero rain must remain zero.
+- [ ] Repeat at 200% text size and with a phone screen reader. Check the location dialog, crop options, question field and recording status without relying on colour or sound.
+
+## 4. Decide what can proceed
+
+For each attempt, record the anonymous session number, language, device, task, network, elapsed time, help needed, expected outcome, observed outcome and follow-up owner. Record skipped attempts separately.
+
+| Proposed acceptance check | Decision |
+| --- | --- |
+| Place, date, units, missing values and crop guidance | Zero mismatches, invented readings or unconditional planting instructions across all checks. Pause on any such error, fix it and repeat the affected cases in all languages. |
+| Understanding and independent use | At least four of five farmers per language can select a place and crop, obtain the correct rain answer and explain its uncertainty without help. Report counts per language. |
+| Speech | For each language and device combination proposed for voice use, at least four of five consented trials capture the intended question. Every spoken reading matches the written value and unit. Keep unverified combinations out of voice claims. |
+| Recovery | All denied-permission and simulated outage checks leave a usable alternative or an honest unavailable state. Every retry after service returns shows the correct place. |
+
+Record the development agent’s review, unresolved issues and agreed scope before expanding. These checks assess comprehension and agreement with the data shown. Forecast accuracy in the field needs separate dated observations over a season.
