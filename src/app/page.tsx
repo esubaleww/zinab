@@ -11,6 +11,7 @@ import PlantingPlanner from "@/components/PlantingPlanner";
 import { emptyWindow } from "@/lib/agronomy/window";
 import type { Stage } from "@/lib/agronomy/stages";
 import { useConditions } from "@/lib/hooks/useConditions";
+import { useSoil } from "@/lib/hooks/useSoil";
 import { useDistrict } from "@/lib/hooks/useDistrict";
 import { languageNames, languages, translator, type Language, type Crop } from "@/lib/language";
 import { ethiopianClock, ethiopianDay } from "@/lib/ethiopianTime";
@@ -46,7 +47,14 @@ export default function Home() {
   const district = useDistrict(place);
   const location = placeLabel(place, district, language);
   const { snapshot, loading, error, refresh } = useConditions(place.lat, place.lon);
-  const facts = snapshot?.facts;
+  const soil = useSoil(place.lat, place.lon);
+  const facts = snapshot ? {
+    ...snapshot.facts,
+    soilSource: soil.profile?.source,
+    soilPh: soil.profile?.ph ?? null,
+    soilClayPct: soil.profile?.clayPct ?? null,
+    soilSandPct: soil.profile?.sandPct ?? null,
+  } : undefined;
   const active = `${place.lat}/${place.lon}/${crop}/${language}/${stage}/${dates.start}/${dates.end}`;
 
   useEffect(() => { document.documentElement.lang = language; }, [language]);
@@ -136,9 +144,10 @@ export default function Home() {
           placeName={location.name} crop={crop} stage={stage} dates={dates} onDates={setDates}
           onPlan={() => changeStage("planning")} onShowDays={() => setCount(16)} facts={facts}/>
         <FieldForecast language={language} facts={facts} crop={crop} loading={loading}
+          placeName={location.name} soil={soil} onRetry={refresh}
           stage={stage} dates={dates} count={count} onCount={setCount}/>
         <footer>
-          <div className="source">{t("Data from","የመረጃ ምንጭ","Madda ragaa")} <a href="https://open-meteo.com/">Open-Meteo</a> · <a href="https://www.isric.org/explore/soilgrids">ISRIC SoilGrids</a> · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a></div>
+          <div className="source">{t("Data from","የመረጃ ምንጭ","Madda ragaa")} <a href="https://open-meteo.com/">Open-Meteo</a> · <a href="https://www.isric.org/explore/soilgrids">ISRIC SoilGrids</a> · <a href="https://www.isda-africa.com/isdasoil/isdasoil-on-aws/">iSDAsoil</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>) · <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a></div>
           <details>
             <summary>{t("District boundaries","የወረዳ ወሰኖች","Daangaa aanaa")}</summary>
             <p><a href="https://data.humdata.org/dataset/cod-ab-eth">CSA &amp; BoFED · Ethiopia COD-AB via HDX</a> · <a href="https://creativecommons.org/licenses/by/3.0/igo/">CC BY 3.0 IGO</a></p>

@@ -25,7 +25,7 @@ function part(parts: Intl.DateTimeFormatPart[], type: Intl.DateTimeFormatPartTyp
 }
 
 // The forecast supplies an Ethiopian local Gregorian day, not a device-local instant.
-export function ethiopianDay(isoDay: string, language: Language): string {
+export function ethiopianDay(isoDay: string, language: Language, short = false): string {
   const date = new Date(isoDay + "T00:00:00Z");
   const unavailable = translator(language)("Date unavailable", "ቀን አልተገኘም", "Guyyaan hin argamne");
   if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== isoDay ||
@@ -35,6 +35,7 @@ export function ethiopianDay(isoDay: string, language: Language): string {
   const day = part(parts, "day");
   const year = part(parts, "year");
   if (!month || !day || !year) return unavailable;
+  if (short) return `${month} ${day}`;
   const weekday = weekdays[language][date.getUTCDay()];
   return translator(language)(
     `${weekday}, ${month} ${day}, ${year} E.C.`,

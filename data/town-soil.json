@@ -1,0 +1,61 @@
+{
+  "source": "iSDAsoil by iSDA",
+  "catalog": "https://isdasoil.s3.amazonaws.com/soil_data/collection.json",
+  "license": "CC BY 4.0",
+  "depthCm": [
+    0,
+    20
+  ],
+  "resolutionM": 30,
+  "band": "mean_0_20",
+  "towns": [
+    {
+      "id": "bishoftu",
+      "lat": 8.75,
+      "lon": 38.98,
+      "ph": 6.8,
+      "clayPct": 25,
+      "sandPct": 44
+    },
+    {
+      "id": "addis",
+      "lat": 9.03,
+      "lon": 38.74,
+      "ph": 6.3,
+      "clayPct": 29,
+      "sandPct": 47
+    },
+    {
+      "id": "bahirdar",
+      "lat": 11.59,
+      "lon": 37.39,
+      "ph": 7.0,
+      "clayPct": 31,
+      "sandPct": 35
+    },
+    {
+      "id": "mekelle",
+      "lat": 13.5,
+      "lon": 39.47,
+      "ph": 7.8,
+      "clayPct": 28,
+      "sandPct": 47
+    },
+    {
+      "id": "hawassa",
+      "lat": 7.06,
+      "lon": 38.48,
+      "ph": 7.1,
+      "clayPct": 24,
+      "sandPct": 53
+    },
+    {
+      "id": "jimma",
+      "lat": 7.67,
+      "lon": 36.83,
+      "ph": 5.9,
+      "clayPct": 27,
+      "sandPct": 46
+    }
+  ]
+}

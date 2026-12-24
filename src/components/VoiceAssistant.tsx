@@ -5,7 +5,7 @@ import { RECORDING_LIMIT_SECONDS, useVoiceAssistant } from "@/lib/hooks/useVoice
 import { useSpeakText } from "@/lib/hooks/useSpeakText";
 import { answerFor } from "@/lib/ai/answer";
 import { briefingParagraphs } from "@/lib/ai/briefing";
-import { interpret, type Topic } from "@/lib/ai/intent";
+import { interpret, type Intent } from "@/lib/ai/intent";
 import { prepareReply, quickQuestions } from "@/lib/ai/questions";
 import type { ComputedFacts } from "@/lib/facts";
 import { languageNames, translator, type Language, type Crop } from "@/lib/language";
@@ -28,7 +28,7 @@ interface Props {
   onCrop: (value: Crop) => void;
 }
 
-type Reply = ReturnType<typeof prepareReply> & { question: string; autoplay: boolean };
+type Reply = ReturnType<typeof prepareReply> & { question: string; autoplay: boolean; soilIntent?: Intent };
 type Draft = { text: string; original?: string };
 
 export default function VoiceAssistant(props: Props) {
@@ -79,16 +79,17 @@ function AskSession({ language, crop, stage, dates, facts, fetchedAt, area, load
 
   useEffect(() => () => request.current?.abort(), []);
 
-  function show(question: string, paragraphs: string[], topic: Topic, autoplay: boolean) {
+  function show(question: string, paragraphs: string[], intent: Intent | null, autoplay: boolean) {
     if (!fetchedAt) return;
+    const topic = intent?.topic ?? "weather";
     const response = prepareReply(paragraphs, topic, language, fetchedAt);
-    setReply({ question, ...response, autoplay });
+    setReply({ question, ...response, autoplay, soilIntent: intent?.topic === "soil" ? intent : undefined });
     if (autoplay) void playback.speak(response.spoken, language);
   }
 
   function briefing() {
     if (!facts || !fetchedAt) return;
-    show("", briefingParagraphs({ facts, fetchedAt, place: area, language, crop, stage }), "weather", true);
+    show("", briefingParagraphs({ facts, fetchedAt, place: area, language, crop, stage }), null, true);
   }
 
   async function ask(raw: string, source: "typed" | "voice" | "suggestion") {
@@ -119,7 +120,7 @@ function AskSession({ language, crop, stage, dates, facts, fetchedAt, area, load
     const today = intent.topic === "weather" && intent.period === "day" && intent.day === 0 &&
       !intent.mentionedCrops?.some(value => value !== crop);
     show(text, today ? briefingParagraphs({ facts, fetchedAt, place: area, language, crop, stage }) :
-      [answerFor(intent, facts, crop, language, stage, dates)], intent.topic, source === "voice");
+      [answerFor(intent, facts, crop, language, stage, dates)], intent, source === "voice");
   }
 
   function cancel() {
@@ -141,7 +142,11 @@ function AskSession({ language, crop, stage, dates, facts, fetchedAt, area, load
   }
 
   if (reply) {
-    return <Answer reply={reply} language={language} playback={playback} onReturn={returnToQuestion}/>;
+    // The soil profile can finish or be retried after the weather has arrived.
+    const current = reply.soilIntent && facts && fetchedAt
+      ? { ...reply, ...prepareReply([answerFor(reply.soilIntent, facts, crop, language)], "soil", language, fetchedAt) }
+      : reply;
+    return <Answer reply={current} language={language} playback={playback} onReturn={returnToQuestion}/>;
   }
 
   const action = {

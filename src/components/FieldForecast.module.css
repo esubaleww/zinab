@@ -1,0 +1,124 @@
+.forecast {
+  padding: clamp(32px, 4.4vw, 56px) 0 22px;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.heading, .heading p, .segments, .temperatures, .chance, .window, .offline, .offline button {
+  display: flex;
+  align-items: center;
+}
+.heading { justify-content: space-between; flex-wrap: wrap; gap: 16px; margin-bottom: 20px; }
+.heading h2 { font-size: clamp(1.65rem, 3vw, 2.4rem); }
+.heading p { gap: 5px; margin-top: 6px; color: #446958; font-weight: 550; }
+.heading svg, .window svg { flex: none; }
+.segments { border-radius: 32px; padding: 4px; background: #e5ebde; }
+.segments button, .offline button {
+  min-height: 44px;
+  padding: 4px 20px;
+  font-size: .95rem;
+  font-weight: 620;
+  border-radius: 28px;
+}
+.segments button[aria-pressed="true"], .offline button { background: var(--ink); color: white; }
+.segments button[aria-pressed="false"]:hover { background: #fafff3; }
+.sheet, .offline { background: white; border: 1px solid var(--line); border-radius: 22px; overflow: clip; }
+.offline { gap: 14px; padding: 36px; justify-content: center; flex-wrap: wrap; }
+.offline button { gap: 6px; }
+
+.sheet table { width: 100%; border-collapse: collapse; text-align: left; table-layout: fixed; }
+.sheet th, .sheet td { padding: 17px clamp(12px, 2vw, 28px); }
+.sheet th { font-weight: 640; }
+.sheet thead { position: sticky; top: 0; z-index: 1; font-size: .88rem; color: #415b4f; background: #f1f5ec; }
+.sheet thead span { font-weight: 500; color: #516957; }
+.sheet thead svg { display: inline; margin-right: 7px; color: #297187; }
+.sheet th:first-child { width: 29%; }
+.sheet th:nth-child(2) { width: 31%; text-align: center; }
+.sheet th:nth-child(3) { width: 15%; text-align: right; }
+.sheet th:last-child { text-align: right; }
+.sheet tbody tr { border-top: 1px solid #e1e9de; }
+.sheet tbody tr:first-child { background: #f3f9df; }
+.sheet tbody tr:first-child th { box-shadow: inset 4px 0 #98b942; }
+.sheet tbody tr:hover { background-color: #f3f7ef; }
+.sheet tr[data-within] th { box-shadow: inset 4px 0 #368658; }
+.sheet time { display: flex; flex-wrap: wrap; column-gap: 12px; align-items: baseline; }
+.sheet time span { color: #50685e; font-weight: 480; font-size: .9rem; }
+.window { color: #246348; font-size: .81rem; gap: 5px; margin-top: 5px; flex-wrap: wrap; }
+.temperatures { gap: 12px; justify-content: center; color: #52695e; }
+.temperatures strong { color: var(--ink); font-weight: 650; letter-spacing: normal; }
+.temperatures > :first-child, .temperatures strong { width: 3.4em; }
+.temperatures > :first-child { text-align: right; }
+.track { position: relative; height: 7px; flex: 1; background: #e8ede8; border-radius: 6px; overflow: hidden; }
+.track span { position: absolute; inset: 0; border-radius: inherit; }
+.temperatures .track span { background: linear-gradient(to right, #78ab9b, #eac05e 65%, #e58a43); min-width: 3px; }
+.track + .separator { display: none; }
+.amount, .chance { color: #1b6074; text-align: right; font-weight: 610; }
+.chance { justify-content: flex-end; gap: 14px; }
+.chance .track { max-width: 145px; background: #e3eff1; }
+.chance .track span { background: #4399ad; }
+.chance > span:last-child { min-width: 3em; }
+.summary {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr 1fr;
+  background: #eaf1e2;
+  padding: 20px 0;
+  border-top: 1px solid var(--line);
+}
+.summary div { padding: 0 clamp(16px, 2vw, 28px); display: flex; flex-direction: column; justify-content: space-between; }
+.summary div + div { border-left: 1px solid #c5d3c2; }
+.summary dt { font-size: .9rem; font-weight: 520; color: #395b48; }
+.summary dd { font-weight: 640; margin-top: 5px; font-size: clamp(1.25rem, 2.1vw, 1.7rem); }
+.summary dd span { font-size: 1rem; letter-spacing: normal; }
+.note { margin: 15px clamp(16px, 2vw, 28px); font-size: .86rem; line-height: 1.55; color: var(--faint); }
+@media (max-width: 920px) {
+  .sheet time { display: block; }
+  .sheet time span { display: block; }
+  .sheet th, .sheet td { padding: 13px 12px; }
+  .sheet thead svg { display: none; }
+  .sheet th:first-child { width: 27%; }
+  .sheet th:nth-child(2) { width: 32%; }
+  .sheet th:nth-child(3) { width: 16%; }
+}
+@media (max-width: 740px) {
+  .window span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .window { flex-wrap: nowrap; font-size: .73rem; gap: 3px; }
+  .sheet .track { display: none; }
+  .track + .separator { display: inline; }
+  .sheet th:first-child { width: 30%; }
+  .sheet th:nth-child(2) { width: 30%; }
+  .sheet th:nth-child(3) { width: 18%; }
+  .temperatures { gap: 5px; }
+  .temperatures > :first-child, .temperatures strong { width: auto; }
+  .sheet th, .sheet td { padding-inline: 7px; }
+  .sheet th:first-child { padding-left: 15px; }
+  .sheet th:last-child, .sheet td:last-child { padding-right: 15px; }
+  .summary { font-size: .88rem; }
+}
+@media (max-width: 560px) {
+  .heading { margin-bottom: 14px; gap: 12px; }
+  .heading p { font-size: .9rem; }
+  .segments { width: 100%; }
+  .segments button { flex: 1; padding-inline: 5px; }
+  .sheet { border-radius: 18px; }
+  .sheet table { font-size: .9rem; }
+  .sheet thead, .sheet time span, .window { font-size: .78rem; line-height: 1.35; }
+  .sheet thead span { display: block; }
+  .sheet th, .sheet td { padding: 12px 3px; }
+  .sheet th:first-child { padding-left: 12px; }
+  .sheet th:last-child, .sheet td:last-child { padding-right: 12px; }
+  .sheet time span { margin-top: 3px; }
+  .temperatures { font-size: .88rem; gap: 3px; flex-wrap: wrap; }
+  .summary { grid-template-columns: 1fr 1fr; padding: 15px 0; gap: 12px 0; }
+  .summary dt, .note { font-size: .82rem; }
+  .summary div { padding-inline: 12px; }
+  .summary div:last-child { grid-column: 1 / -1; flex-direction: row; gap: 8px; align-items: center; border: none; border-top: 1px solid #c5d3c2; padding-top: 12px; }
+  .summary div:last-child dd { font-size: 1rem; margin: 0; flex: none; }
+  .note { margin: 12px; }
+}
+@media (max-width: 374px) {
+  .window { font-size: .69rem; }
+  .window svg { display: none; }
+  .sheet table, .temperatures { font-size: .81rem; }
+  .sheet thead, .sheet time span { font-size: .74rem; }
+  .sheet th:first-child { padding-left: 9px; }
+  .sheet th:last-child, .sheet td:last-child { padding-right: 9px; }
+}
