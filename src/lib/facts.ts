@@ -1,5 +1,4 @@
 import type { Conditions, DailyWeather } from "./types";
-import type { IconName } from "@/components/Icon";
 
 export const FORECAST_DAYS = 16;
 export const HISTORY_DAYS = 7;
@@ -27,6 +26,7 @@ export interface ComputedFacts {
   rainNext16Mm: number | null;
   longestDryRunDays: number | null;
   soilPh: number | null;
+  soilSource?: Conditions["soil"]["source"];
   soilClayPct: number | null;
   soilSandPct: number | null;
 }
@@ -65,22 +65,15 @@ export function computeFacts(cond: Conditions): ComputedFacts {
     rainNext16Mm: forecast?.total ?? null,
     longestDryRunDays: forecast?.longest ?? null,
     soilPh: cond.soil.ph,
+    soilSource: cond.soil.source,
     soilClayPct: cond.soil.clayPct,
     soilSandPct: cond.soil.sandPct,
   };
 }
 
-export function pickDayIcon(day: DayFacts): IconName {
-  if (day.rainMm == null) return "cloud";
-  if (day.rainMm >= 5) return "rain";
-  if (day.rainMm >= 1 || (day.rainProb ?? 0) >= 50) return "cloud";
-  return "sun";
-}
-
-export function formatDayShort(dateStr: string, index: number): string {
-  if (index === 0) return "Today";
-  return new Date(dateStr).toLocaleDateString("en-US", {
-    weekday: "short",
-    timeZone: "Africa/Addis_Ababa",
-  });
+export function forecastPeriod(daily: DayFacts[], count: number) {
+  const days = daily.slice(0, count);
+  const temperatures = days.flatMap(day => [day.tMin, day.tMax]).filter(value => value != null);
+  const range = temperatures.length ? { low: Math.min(...temperatures), high: Math.max(...temperatures) } : null;
+  return { days, range, rain: precipitation(days, count) };
 }

@@ -23,7 +23,7 @@ export function useConditions(lat: number, lon: number) {
       try {
         const res = await fetch("/api/conditions", {
           method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ lat, lon }), signal,
+          body: JSON.stringify({ lat, lon, weatherOnly: true }), signal,
         });
         if (!res.ok) throw new Error();
         const snapshot: Snapshot = await res.json();

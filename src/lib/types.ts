@@ -14,6 +14,7 @@ export interface DailyWeather {
 }
 
 export interface SoilProfile {
+  source: "soilgrids" | "isdasoil" | null;
   ph: number | null;
   clayPct: number | null;
   sandPct: number | null;

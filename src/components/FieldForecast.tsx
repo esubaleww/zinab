@@ -1,12 +1,17 @@
 import { windowIssue, type PlantingWindow } from "@/lib/agronomy/window";
-import { pickDayIcon, type ComputedFacts } from "@/lib/facts";
-import { translator, cropNames, forecastDate, type Crop, type Language } from "@/lib/language";
-import { fieldCheck } from "@/lib/ai/crops";
-import { stageCheck, stageLabel, type Stage } from "@/lib/agronomy/stages";
+import { forecastPeriod, type ComputedFacts } from "@/lib/facts";
+import { ethiopianDay } from "@/lib/ethiopianTime";
+import { translator, weekdays, type Crop, type Language } from "@/lib/language";
+import type { SoilState } from "@/lib/hooks/useSoil";
+import type { Stage } from "@/lib/agronomy/stages";
 import { Icon } from "./Icon";
+import SoilPanel from "./SoilPanel";
+import styles from "./FieldForecast.module.css";
 
 type Props = {
   facts?: ComputedFacts;
+  placeName: string;
+  soil: SoilState;
   crop: Crop;
   language: Language;
   loading: boolean;
@@ -14,75 +19,113 @@ type Props = {
   dates: PlantingWindow;
   count: number;
   onCount: (n: number) => void;
+  onRetry: () => void;
 };
 
-export default function FieldForecast({ facts, crop, language, loading, stage, dates, count, onCount }: Props) {
-  const validWindow = !windowIssue(dates);
+function measure(value: number | null | undefined, unit = "") {
+  return value == null ? "—" : Number(value.toFixed(2)) + unit;
+}
+
+function Temperature({ low, high, range }: {
+  low: number | null;
+  high: number | null;
+  range: ReturnType<typeof forecastPeriod>["range"];
+}) {
+  const span = range && range.high - range.low;
+  return <div className={styles.temperatures}>
+    <span>{measure(low, "°")}</span>
+    {low != null && high != null && range && span ? <span className={styles.track} aria-hidden="true">
+      <span style={{ left: `${100 * (low - range.low) / span}%`, right: `${100 * (range.high - high) / span}%` }}/>
+    </span> : null}
+    <span className={styles.separator}>/</span>
+    <strong>{measure(high, "°")}</strong>
+  </div>;
+}
+
+export default function FieldForecast(props: Props) {
+  const { facts, placeName, language, loading, dates, count, onCount, onRetry } = props;
   const t = translator(language);
-  const measure = (n: number | null | undefined, unit: string) => n == null ? "—" : `${Number(n.toFixed(2))}${unit}`;
-  const days = facts?.daily.slice(0, count);
+  const period = facts && forecastPeriod(facts.daily, count);
+  const validWindow = !windowIssue(dates);
+  const mm = t(" mm", " ሚ.ሜ", " mm");
+  const run = period?.rain?.longest;
+  const incomplete = t("Incomplete", "ያልተሟላ", "Guutuu miti");
 
   return <>
-    <section id="forecast" className="forecast" aria-busy={loading}>
-      <div className="row forecast-title">
-        <h2>{t("Field forecast","የእርሻ ትንበያ","Tilmaama qonnaa")}</h2>
-        <div className="segments">
-          {[5,16].map(n => <button key={n} type="button" aria-pressed={count === n} onClick={() => onCount(n)}>
-            {t(`${n} days`,`${n} ቀናት`,`Guyyaa ${n}`)}
+    <section id="forecast" className={styles.forecast} aria-busy={loading} aria-labelledby="forecast-title">
+      <div className={styles.heading}>
+        <div>
+          <h2 id="forecast-title">{t("Field forecast","የእርሻ ትንበያ","Tilmaama qonnaa")}</h2>
+          <p><Icon name="location" size={16}/>{placeName}</p>
+        </div>
+        <div className={styles.segments} role="group" aria-label={t("Forecast length", "የትንበያ ጊዜ", "Yeroo tilmaamaa")}>
+          {[5, 16].map(n => <button key={n} type="button" aria-pressed={count === n} onClick={() => onCount(n)}>
+            {t(`${n} days`, `${n} ቀናት`, `Guyyaa ${n}`)}
           </button>)}
         </div>
       </div>
-      {days ? <>
-        <div className={`days ${count === 16 ? "extended" : ""}`}>
-          {days.map((d,i) => <article key={d.date} className="day">
-            <div className="day-date">
-              <time dateTime={d.date}>{i === 0 ? t("Today","ዛሬ","Har’a") :
-                i === 1 ? t("Tomorrow","ነገ","Boru") : forecastDate(d.date, language, true)}</time>
-              <Icon name={d.rainMm == null ? "thermometer" : pickDayIcon(d)} size={26}/>
-            </div>
-            <p><strong>{measure(d.tMax,"°")}</strong> <span>{measure(d.tMin,"°")}</span></p>
-            <div className="rain-line">
-              <Icon name="droplet" size={15}/>{measure(d.rainMm," mm")}
-              <span>{measure(d.rainProb,"%")}</span>
-            </div>
-            {validWindow && dates.start <= d.date && d.date <= dates.end &&
-              <span className="window-label">{t("Within your dates","በመረጡት ጊዜ ውስጥ","Guyyoota filattan keessa")}</span>}
-          </article>)}
-        </div>
-        <p className="caption">{t("Daily high and low in °C · Precipitation in mm · Peak hourly chance of rain in % · — means unavailable",
-          "የቀን ከፍተኛና ዝቅተኛ ሙቀት በ°C · ዝናብ በሚ.ሜ · ከፍተኛ የሰዓት ዝናብ ዕድል በ% · — መረጃ የለም",
-          "Ho’a ol’aanaa fi gadi aanaa °C · Rooba mm · Carraa roobaa sa’aatii tokkoo ol’aanaa % · — ragaan hin jiru")}</p>
-        <dl className="totals">
-          <div><dt>{t("Previous 7 days","ያለፉት 7 ቀናት","Guyyoota 7 darban")}</dt><dd>{measure(facts?.rain7DaysMm," mm")}</dd></div>
-          <div><dt>{t("Next 16 days","የሚቀጥሉት 16 ቀናት","Guyyoota 16 dhufan")}</dt><dd>{measure(facts?.rainNext16Mm," mm")}</dd></div>
-          <div><dt>{t("Longest run below 1 mm/day in 16 days","በ16 ቀናት ውስጥ ከ1 ሚ.ሜ በታች የሆኑ ተከታታይ ቀናት","Guyyoota 16 keessaa walitti aanan 1 mm gadi")}</dt>
-            <dd>{measure(facts?.longestDryRunDays,t(facts?.longestDryRunDays === 1 ? " day" : " days"," ቀናት"," guyyaa"))}</dd></div>
+      {period ? <div className={styles.sheet}>
+        <table aria-labelledby="forecast-title" aria-describedby="forecast-note">
+          <thead><tr>
+            <th scope="col">{t("Day", "ቀን", "Guyyaa")} <span>({t("E.C.", "ዓ.ም.", "A.L.I.")})</span></th>
+            <th scope="col">{t("Low / High", "ዝቅተኛ / ከፍተኛ", "Gadi / Ol")} <span>°C</span></th>
+            <th scope="col"><Icon name="rain" size={18}/>{t("Rain", "ዝናብ", "Rooba")} <span>{mm.trim()}</span></th>
+            <th scope="col">{t("Peak chance", "ከፍተኛ ዕድል", "Carraa ol’aanaa")}</th>
+          </tr></thead>
+          <tbody>
+            {period.days.map((day, i) => {
+              const within = validWindow && dates.start <= day.date && day.date <= dates.end;
+              const weekday = weekdays[language][new Date(day.date).getUTCDay()];
+              const label = i === 0 ? t("Today", "ዛሬ", "Har’a") : i === 1 ? t("Tomorrow", "ነገ", "Boru") : weekday;
+              return <tr key={day.date} data-within={within || undefined}>
+                <th scope="row">
+                  <time dateTime={day.date} title={ethiopianDay(day.date, language)}>
+                    {label} <span>{ethiopianDay(day.date, language, true)}</span>
+                  </time>
+                  {within && <span className={styles.window}>
+                    <Icon name="sprout" size={15}/>
+                    <span>{t("Within your dates", "በመረጡት ጊዜ ውስጥ", "Guyyoota filattan keessa")} · </span>{day.date}
+                  </span>}
+                </th>
+                <td><Temperature low={day.tMin} high={day.tMax} range={period.range}/></td>
+                <td className={styles.amount}>{measure(day.rainMm)}</td>
+                <td><div className={styles.chance}>
+                  {day.rainProb != null && <span aria-hidden="true" className={styles.track}>
+                    <span style={{ width: `${day.rainProb}%` }}/>
+                  </span>}
+                  <span>{measure(day.rainProb, "%")}</span>
+                </div></td>
+              </tr>;
+            })}
+          </tbody>
+        </table>
+        <dl className={styles.summary} aria-live="polite">
+          <div>
+            <dt>{t(`Rain over ${count} days`, `የ${count} ቀናት ዝናብ`, `Rooba guyyoota ${count}`)}</dt>
+            <dd>{period.rain ? measure(period.rain.total, mm) : <span>{incomplete}</span>}</dd>
+          </div>
+          <div>
+            <dt>{t("Longest stretch below 1 mm/day", "ከ1 ሚ.ሜ በታች የሚዘንብባቸው ተከታታይ ቀናት", "Guyyoota walitti aanan roobni 1 mm gadi ta’e")}</dt>
+            <dd>{run == null ? <span>{incomplete}</span> :
+              measure(run, t(run === 1 ? " day" : " days", run === 1 ? " ቀን" : " ቀናት", " guyyaa"))}</dd>
+          </div>
+          <div>
+            <dt>{t("Rain in the previous 7 days", "ያለፉት 7 ቀናት ዝናብ", "Rooba guyyoota 7 darbanii")}</dt>
+            <dd>{facts?.rain7DaysMm == null ? <span>{incomplete}</span> : measure(facts.rain7DaysMm, mm)}</dd>
+          </div>
         </dl>
-      </> : <p className="placeholder">{loading ? t("Checking weather…","በመፈለግ ላይ…","Barbaadaa jira…") :
-        t("No forecast for this location.","የዚህ ቦታ ትንበያ የለም።","Bakka kanaaf tilmaamni hin jiru.")}</p>}
+        <p id="forecast-note" className={styles.note}>{t(
+          "The forecast starts today. Peak chance is the highest hourly chance of rain. A dash means data is missing.",
+          "ትንበያው ከዛሬ ይጀምራል። ከፍተኛ ዕድል በቀኑ ውስጥ ያለው ከፍተኛው የአንድ ሰዓት የዝናብ ዕድል ነው። ሰረዝ መረጃ እንደሌለ ያሳያል።",
+          "Tilmaamni har’a jalqaba. Carraan ol’aanaan carraa roobaa sa’aatii tokko keessatti isa guddaadha. Sararri ragaan akka hin jirre agarsiisa.",
+        )}</p>
+      </div> : <div role="status" className={styles.offline}>
+        {loading ? t("Loading forecast…", "ትንበያ በመጫን ላይ…", "Tilmaama fidaa jira…") : <>
+          {t("No forecast for this location.", "ለዚህ ቦታ ትንበያ የለም።", "Bakka kanaaf tilmaamni hin jiru.")}
+          <button type="button" onClick={onRetry}><Icon name="refresh" size={16}/>{t("Try again", "እንደገና ሞክር", "Irra deebi’i")}</button>
+        </>}
+      </div>}
     </section>
-
-    <div id="soil" className="details">
-      <section>
-        <h2><Icon name="droplet" size={24}/>{t("Soil estimates","የአፈር ግምት","Tilmaama biyyee")}</h2>
-        <dl className="totals">
-          <div><dt>{t("Moisture","እርጥበት","Jiidhina")}</dt><dd>{measure(facts?.todaySoilMoisturePct,"%")}</dd></div>
-          <div><dt>pH</dt><dd>{measure(facts?.soilPh,"")}</dd></div>
-          <div><dt>{t("Clay","ሸክላ","Suphee")}</dt><dd>{measure(facts?.soilClayPct,"%")}</dd></div>
-          <div><dt>{t("Sand","አሸዋ","Cirracha")}</dt><dd>{measure(facts?.soilSandPct,"%")}</dd></div>
-        </dl>
-        <p>{t("Moisture estimates show water by volume at 3–9 cm at 15:00 EAT. SoilGrids estimates cover the top 5 cm. A dash means no reading is available.",
-          "እርጥበት ከ3–9 ሴ.ሜ ጥልቀት በ15:00 EAT የተገመተ የውሃ መጠን ነው። SoilGrids የላይኛውን 5 ሴ.ሜ ይሸፍናል። ሰረዝ መረጃ እንደሌለ ያሳያል።",
-          "Jiidhinni qabee bishaanii gad fageenya 3–9 cm irratti sa’aatii 15:00 EAT tilmaamame. SoilGrids 5 cm isa gubbaa ilaala. — ragaan hin jiru.")}</p>
-      </section>
-      <section className="crop-check">
-        <h2><Icon name="leaf" size={24}/>{cropNames[crop][language]} · {stage ? stageLabel(stage,language) : t("Field check","የእርሻ ምርመራ","Sakatta’a lafa qonnaa")}</h2>
-        <p>{stage ? stageCheck(crop,stage,language) : fieldCheck(crop,language)}</p>
-        <p>{t("Confirm planting and irrigation decisions with a local development agent who knows your variety and field.",
-          "የዘርና የመስኖ ውሳኔዎችን ከአካባቢዎ ልማት ሠራተኛ ጋር ያረጋግጡ።",
-          "Murtii facaasa fi jallisii ogeessa misooma naannoo keessanii waliin mirkaneessaa.")}</p>
-        <a className="action" href="#crop-guide">{t("Change crop or stage","ሰብል ወይም ደረጃ ቀይር","Midhaan ykn sadarkaa jijjiiri")}<Icon name="arrow" size={17}/></a>
-      </section>
-    </div>
+    <SoilPanel {...props}/>
   </>;
 }

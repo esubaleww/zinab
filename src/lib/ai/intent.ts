@@ -76,7 +76,7 @@ export function localTopic(q: string): Topic {
   if (/\b(?:plant|sow|seed)(?:ing|ed)?\b|ዘር|መዝራት|መዝሪያ|ልዝራ|ተከል|facaas|dhaab/iu.test(q)) return "planting";
   if (/dry (spell|run|days)|ድርቅ|ደረቅ|bona|gogaa/i.test(q)) return "drySpell";
   if (/next rain|when (will it )?rain|መቼ.*ዝናብ|ዝናብ.*መቼ|yoom.*roob|roob.*yoom/i.test(q)) return "nextRain";
-  if (/soil|moisture|\bph\b|አፈር|እርጥበት|biyyee|jiidhina/i.test(q)) return "soil";
+  if (/soil|moisture|\b(?:ph|clay|sand)\b|አፈር|እርጥበት|ሸክላ|አሸዋ|biyyee|jiidhina|suphee|cirracha/i.test(q)) return "soil";
   const rain = /\brain(?:s|fall|ing|y)?\b|precipitation|shower|ዝናብ|ይዘንብ|roob/i.test(q);
   const temp = /temperature|how (hot|cold|warm)|ሙቀት|ho.a/i.test(q);
   if (temp && rain) return "weather";

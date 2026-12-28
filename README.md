@@ -19,6 +19,10 @@ The dashboard, common questions and language selection work without AI keys. A n
 
 Use **My crop**, **Forecast** or **Soil** to jump to each section on a phone. Open the location menu to pick a field on the map or use GPS. Zinab shows the mapped woreda or sub-city where available. Open **Location details** to check the pin.
 
+Choose **5 days** or **16 days** under **Field forecast**. Both start today in Ethiopia. Compare daily lows and highs, total rainfall and the highest hourly chance of rain. The rainfall total and longest stretch below 1 mm per day follow the selected period. Missing days leave both calculations unavailable.
+
+**Soil estimates** shows the source and depth alongside pH, clay and sand. Moisture loads with the weather. The other readings load separately and can be retried without losing the forecast. Select a pin inside your field to check its own coverage.
+
 In **Ask Zinab**, tap a suggested question, type your own or choose **Tap to speak**. Tap again to finish within 30 seconds. **Cancel** during recording discards the clip and keeps any typed draft. Use the pencil to correct a transcript. If you had started another question, choose **Restore my draft** to get it back. **New question** returns to the panel.
 
 Choose **Listen to today’s forecast** for a local briefing with the Ethiopian calendar date, retrieval time on the Ethiopian clock, today’s high and low, rainfall today and tomorrow, peak hourly chance of rain, estimated soil moisture and a crop check. The language menu controls the interface, microphone and playback.
@@ -63,4 +67,4 @@ The automated tests use fixtures and mocked services. Use the [field checklist](
 
 ## Sources and limits
 
-[Open-Meteo](https://open-meteo.com/en/docs) provides modeled weather and soil moisture. [ISRIC SoilGrids](https://www.isric.org/explore/soilgrids) provides estimates for topsoil. Search and maps use [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). A field can differ from the surrounding model grid. Confirm decisions with an agricultural development agent familiar with the site.
+[Open-Meteo](https://open-meteo.com/en/docs) provides modeled weather and soil moisture. [ISRIC SoilGrids](https://www.isric.org/explore/soilgrids) provides 0–5 cm estimates. When none are available, the six public town presets can use [iSDAsoil](https://registry.opendata.aws/isdasoil/) 0–20 cm estimates at those exact coordinates ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). See [soil data and attribution](docs/architecture.md#town-soil-estimates). Search and maps use [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). A field can differ from the surrounding model grid. Confirm decisions with an agricultural development agent familiar with the site.

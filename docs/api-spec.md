@@ -6,7 +6,8 @@ These routes serve Zinab's web client. They use same-origin requests and JSON un
 
 | Method | Path | Request | Success | Expected failures |
 | --- | --- | --- | --- | --- |
-| POST | `/api/conditions` | JSON `{lat, lon}` as numbers | `{lat, lon, fetchedAt, facts}` | 400 invalid coordinates or extra fields, 503 weather unavailable |
+| POST | `/api/conditions` | JSON `{lat, lon}` as numbers, optional boolean `weatherOnly` | `{lat, lon, fetchedAt, facts}` | 400 invalid input or extra fields, 503 weather unavailable |
+| POST | `/api/soil` | JSON `{lat, lon}` as numbers | `{lat, lon, source, ph, clayPct, sandPct}` | 400 invalid coordinates or extra fields, 429 soil quota reached, 503 soil unavailable |
 | POST | `/api/district` | JSON `{lat, lon}` as numbers | `{district: {woreda, zone, region}}` or `{district: null}` when the point has no unique match | 400 invalid coordinates or extra fields, 503 boundary data unavailable |
 | GET | `/api/search` | `q` of 2–100 characters and optional `lang` | `{results: [{name, displayName, lat, lon}]}` | 400 invalid input, 429 retry after one second, 502 provider failure |
 | POST | `/api/text-ask` | JSON `{text}` of 1–360 characters | `{topic}` | 400 invalid or unexpected input. Model failure returns the topic `unknown` |
@@ -25,6 +26,12 @@ A request for the public Bahir Dar preset uses these coordinates.
 ```
 
 `fetchedAt` is an ISO timestamp. `facts.daily` contains 16 rows starting today in Ethiopia. Each row has `date`, `rainMm`, `rainProb`, `tMax` and `tMin`. Each numeric field may be null. Complete totals, dry-run length, today's high and moisture, and soil estimates appear alongside the rows. See [measurement definitions](architecture.md) and the TypeScript `ComputedFacts` type. The endpoint returns private, non-cacheable responses.
+
+The dashboard requests `weatherOnly: true` and `/api/soil` concurrently. Weather-only results include moisture but leave `soilPh`, `soilClayPct`, `soilSandPct` and `soilSource` null. Omitting the flag retains the combined response with optional soil estimates.
+
+## Soil profiles
+
+The soil route returns a private, non-cacheable response. `source` (or `facts.soilSource` on combined requests) identifies the [profile depth and dataset](architecture.md#town-soil-estimates). `soilgrids` covers 0–5 cm and `isdasoil` covers 0–20 cm. Each measurement can be null, including all three when the provider has no coverage. A zero is a reading. The client checks both coordinates before accepting a response. A 429 includes `Retry-After` in seconds.
 
 ## Migration from the MVP
 

@@ -3,7 +3,7 @@
 ## Request flow
 
 1. The Next.js App Router renders a dashboard for the initial Bahir Dar preset. A user can explicitly select a search result, map pin or device location. The map loads only on request. Zinab looks up the administrative area on its own server, independently of the weather. GPS and pins use the exact selected coordinates for the forecast. The label never moves the pin to a town center.
-2. The client requests conditions by coordinate. The server checks a rectangular service area, fetches weather and optional soil data concurrently, then indexes readings by date in Ethiopia. The rectangle limits the map extent and includes some territory outside Ethiopia. Settlement search filters to Ethiopia.
+2. The client requests weather and soil profiles independently for the selected coordinates. The server checks a rectangular service area and indexes weather readings by date in Ethiopia. The rectangle limits the map extent and includes some territory outside Ethiopia. Settlement search filters to Ethiopia.
 3. The client renders measurements, forecast rows and answers from a single snapshot. An aborted request cannot replace the active place. The hook hides any result whose coordinate and refresh key no longer match. Refreshing, switching fields, changing language or choosing a different crop resets the assistant and stops playback.
 4. Common typed questions resolve locally. Unrecognized topics can be classified by Groq. Only a topic on the allowlist is accepted. The model does not supply the date, number, unit or displayed prose. An unsupported question or time range receives a limitation message.
 5. A spoken question is transcribed in the selected language and follows the same path. Localized templates insert the selected day's measurements before optional speech synthesis. The language setting controls both directions.
@@ -38,11 +38,19 @@
 | Temperature | Forecast daily maximum and minimum in °C. The dashboard headline reports the maximum. |
 | Longest dry run | Longest consecutive span under 1 mm per day in the 16-day forecast. This is a descriptive statistic. Crop risk requires further evidence. |
 | Soil moisture | Modeled volumetric water content at 3–9 cm at 15:00 EAT. Multiply m³/m³ by 100. A single estimate cannot establish a trend. |
-| Soil profile | SoilGrids mapped means at 0–5 cm. Convert pH × 10 and clay/sand g/kg using their scale factor. These are area estimates. |
+| Soil profile | SoilGrids mapped means at 0–5 cm. Divide pH × 10 and clay/sand g/kg by 10 to obtain pH and percentages. Some town centres lack coverage. |
 
 Missing precipitation invalidates a total and dry run for any period that includes the gap. Zero remains valid. Weather expires on a local date change or after an hour, checked every 30 seconds while visible and on return to the tab. The displayed refresh timestamp records retrieval time. Provider model runs may be older.
 
 The [Open-Meteo documentation](https://open-meteo.com/en/docs) describes daily and hourly fields. See [ISRIC data definitions](https://docs.isric.org/globaldata/soilgrids/SoilGrids_faqs_01.html) and [service availability](https://docs.isric.org/globaldata/soilgrids/SoilGrids_faqs_02.html) before planning coverage.
+
+## Town soil estimates
+
+[SoilGrids masks some land cover](https://docs.isric.org/globaldata/soilgrids/SoilGrids_faqs_01.html), including urban areas and inland water. When all three requested readings are absent or the provider fails, the server checks for an exact coordinate match in `data/town-soil.json`. Other pins never inherit a town sample. Any usable SoilGrids reading keeps that whole profile at its original depth, even if incomplete.
+
+The six public preset pixels come from [iSDAsoil by Innovative Solutions for Decision Agriculture](https://registry.opendata.aws/isdasoil/), accessed 24 December 2026, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). The script extracts band 1 (`mean_0_20`) of the [30 m soil maps](https://www.isda-africa.com/isdasoil/isdasoil-on-aws/) at 0–20 cm. It divides [pH](https://isdasoil.s3.amazonaws.com/soil_data/ph/ph.json) by 10 and retains [clay](https://isdasoil.s3.amazonaws.com/soil_data/clay_content/clay_content.json) and [sand](https://isdasoil.s3.amazonaws.com/soil_data/sand_content/sand_content.json) as percentages. These are static model estimates. The app sends no user coordinates to iSDA.
+
+To regenerate after changing a public preset, install the Node dependencies and Python packages `rasterio` and `certifi`. Run `python scripts/sample-town-soil.py` and review the changed readings before committing the JSON. The deployed app needs only the JSON.
 
 ## Local date and speech
 
@@ -64,8 +72,8 @@ Selections live in page memory until reload. The planner never submits dates to 
 
 ## Failure handling and privacy
 
-- Forecast requests time out after eight seconds. Optional soil requests time out after 2.5 seconds. A soil outage leaves weather and weather-derived moisture usable.
-- Soil results use exact coordinates, up to 256 entries for 24 hours, at most five requests per minute per process. Concurrent identical requests share one fetch.
+- Forecast requests time out after eight seconds. Independent soil requests have 12 seconds upstream. An outage of either service leaves the other usable.
+- Complete SoilGrids profiles use exact coordinates, up to 256 entries for 24 hours, at most five upstream requests per minute per process. Concurrent identical requests share one fetch. Incomplete results remain retryable.
 - Search caches up to 256 results for a day and throttles requests to one per second per process. Use a shared limiter or alternative provider before scaling. Follow [Nominatim usage rules](https://operations.osmfoundation.org/policies/nominatim/) and [tile usage rules](https://operations.osmfoundation.org/policies/tiles/).
 - Saved places live in this browser under `zinab.saved-places.v1`. Weather services receive the chosen coordinates. Map providers receive requested tile areas. Search sends submitted place names. The app does not require a farmer account.
 - Groq receives unrecognized questions when configured. Speech providers receive a recording or the text to read aloud. The app does not intentionally log transcripts. Speech clips are cached in process for up to ten minutes, limited to 8 MiB of audio. Review provider handling and hosting logs before a pilot.
